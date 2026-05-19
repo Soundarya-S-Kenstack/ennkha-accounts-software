@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Edit3, Eye, EyeOff, Receipt, FileText, Plus } from 'lucide-react';
+import { ArrowLeft, Edit3, Eye, EyeOff, Plus } from 'lucide-react';
 import { api } from '../../api/client.js';
 import Badge from '../../components/Badge.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
@@ -28,9 +28,9 @@ export default function ClientDetail() {
       api.get(`/clients/${id}`),
       api.get(`/clients/${id}/history`),
     ]).then(([c, h]) => {
-      setClient(c.data);
-      setHistory(h.data);
-    }).finally(() => setLoading(false));
+      setClient(c?.data ?? null);
+      setHistory(h?.data ?? { quotations: [], invoices: [] });
+    }).catch(() => {}).finally(() => setLoading(false));
   }, [id]);
 
   if (loading) return <LoadingSpinner text="Loading client…" />;

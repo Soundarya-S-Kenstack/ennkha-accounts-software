@@ -25,11 +25,11 @@ export default function Reports() {
       api.get('/reports/service-breakdown'),
       api.get('/reports/top-clients'),
     ]).then(([fr, mo, sv, tc]) => {
-      setByFr(fr.data);
-      setMonthly(mo.data);
-      setServices(sv.data);
-      setTopClients(tc.data);
-    }).finally(() => setLoading(false));
+      setByFr(fr?.data ?? []);
+      setMonthly(mo?.data ?? []);
+      setServices(sv?.data ?? []);
+      setTopClients(tc?.data ?? []);
+    }).catch(() => {}).finally(() => setLoading(false));
   };
 
   useEffect(() => { load(); }, [year]);

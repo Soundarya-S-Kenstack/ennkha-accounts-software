@@ -36,7 +36,7 @@ export default function ClientForm() {
 
   useEffect(() => {
     if (!isEdit) return;
-    api.get(`/clients/${id}`).then(r => setForm(prev => ({ ...prev, ...r.data }))).finally(() => setLoading(false));
+    api.get(`/clients/${id}`).then(r => { if (r?.data) setForm(prev => ({ ...prev, ...r.data })); }).finally(() => setLoading(false));
   }, [id]);
 
   const handleSubmit = async (e) => {

@@ -2,9 +2,9 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../api/client.js';
 
 export function useApi(path, { immediate = true, deps = [] } = {}) {
-  const [data, setData]     = useState(null);
+  const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(immediate);
-  const [error, setError]   = useState(null);
+  const [error, setError]     = useState(null);
   const pathRef = useRef(path);
   pathRef.current = path;
 
@@ -13,7 +13,7 @@ export function useApi(path, { immediate = true, deps = [] } = {}) {
     setError(null);
     try {
       const res = await api.get(overridePath ?? pathRef.current);
-      setData(res?.data ?? res);
+      if (res) setData(res.data ?? res);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -45,10 +45,13 @@ export function usePaginated(basePath, params = {}) {
     setError(null);
     try {
       const res = await api.get(buildUrl());
-      setData(res.data);
-      setMeta(res.meta);
+      if (res) {
+        setData(res.data ?? []);
+        setMeta(res.meta ?? null);
+      }
     } catch (e) {
       setError(e.message);
+      setData([]);
     } finally {
       setLoading(false);
     }

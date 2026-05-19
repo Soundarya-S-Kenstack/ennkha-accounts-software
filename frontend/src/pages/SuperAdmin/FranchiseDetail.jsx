@@ -60,10 +60,10 @@ export default function FranchiseDetail() {
       api.get(`/franchises/${id}`),
       api.get(`/franchises/${id}/users`),
     ]).then(([f, u]) => {
-      setFranchise(f.data);
-      setForm(f.data);
-      setUsers(u.data);
-    }).finally(() => setLoading(false));
+      setFranchise(f?.data ?? null);
+      setForm(f?.data ?? {});
+      setUsers(u?.data ?? []);
+    }).catch(() => {}).finally(() => setLoading(false));
   };
   useEffect(() => { load(); }, [id]);
 

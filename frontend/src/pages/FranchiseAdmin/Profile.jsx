@@ -22,17 +22,19 @@ export default function Profile() {
 
   useEffect(() => {
     api.get(`/franchises/${user.franchise_id}`).then(r => {
-      setFranchise(r.data);
+      const d = r?.data;
+      if (!d) return;
+      setFranchise(d);
       setForm({
-        co_name: r.data.co_name,
-        email_preferred: r.data.email_preferred||'',
-        bank_account_no: r.data.bank_account_no||'',
-        account_type: r.data.account_type||'',
-        ifsc: r.data.ifsc||'',
-        branch: r.data.branch||'',
-        mobile_for_pay: r.data.mobile_for_pay||'',
+        co_name:         d.co_name        ?? '',
+        email_preferred: d.email_preferred ?? '',
+        bank_account_no: d.bank_account_no ?? '',
+        account_type:    d.account_type    ?? '',
+        ifsc:            d.ifsc            ?? '',
+        branch:          d.branch          ?? '',
+        mobile_for_pay:  d.mobile_for_pay  ?? '',
       });
-    }).finally(() => setLoading(false));
+    }).catch(() => {}).finally(() => setLoading(false));
   }, [user.franchise_id]);
 
   const handleSave = async (e) => {

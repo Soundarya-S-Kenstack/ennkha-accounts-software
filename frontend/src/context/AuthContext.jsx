@@ -15,6 +15,11 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => {
     const res = await api.post('/auth/login', { email, password });
+
+    if (!res?.data?.token) {
+      throw new Error('Invalid response from server');
+    }
+
     localStorage.setItem('ennkha_token', res.data.token);
     localStorage.setItem('ennkha_user', JSON.stringify(res.data.user));
     setUser(res.data.user);
@@ -27,9 +32,9 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  const isSuperAdmin = user?.role === 'super_admin';
+  const isSuperAdmin    = user?.role === 'super_admin';
   const isFranchiseAdmin = user?.role === 'franchise_admin';
-  const isStaff = user?.role === 'staff';
+  const isStaff         = user?.role === 'staff';
 
   return (
     <AuthContext.Provider value={{ user, login, logout, isSuperAdmin, isFranchiseAdmin, isStaff }}>

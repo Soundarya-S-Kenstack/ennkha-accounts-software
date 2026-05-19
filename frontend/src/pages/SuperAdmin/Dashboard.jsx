@@ -25,10 +25,10 @@ export default function SuperAdminDashboard() {
       api.get('/reports/revenue-by-franchise'),
       api.get('/reports/monthly-revenue'),
     ]).then(([s, f, m]) => {
-      setSummary(s.data);
-      setByFranchise(f.data);
-      setMonthly(m.data);
-    }).finally(() => setLoading(false));
+      setSummary(s?.data ?? null);
+      setByFranchise(f?.data ?? []);
+      setMonthly(m?.data ?? []);
+    }).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
   if (loading) return <LoadingSpinner text="Loading dashboard…" />;

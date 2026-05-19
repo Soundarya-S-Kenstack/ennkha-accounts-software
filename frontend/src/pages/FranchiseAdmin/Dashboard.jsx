@@ -13,7 +13,10 @@ export default function FranchiseDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get('/reports/franchise-dashboard').then(r => setStats(r.data)).finally(() => setLoading(false));
+    api.get('/reports/franchise-dashboard')
+      .then(r => setStats(r?.data ?? null))
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   if (loading) return <LoadingSpinner text="Loading dashboard…" />;
