@@ -10,29 +10,14 @@ class AuthController {
         }
 
         $db = Database::getInstance();
-        $ip = Request::ip();
-
-        // Rate limiting: check recent failed attempts
-        $since = date('Y-m-d H:i:s', time() - (MAX_LOGIN_ATTEMPTS * 60));
-        $stmt  = $db->prepare(
-            'SELECT COUNT(*) FROM login_attempts WHERE email = ? AND ip_address = ? AND attempted_at > ?'
-        );
-        $stmt->execute([$email, $ip, $since]);
-        if ((int) $stmt->fetchColumn() >= MAX_LOGIN_ATTEMPTS) {
-            Response::error('Too many login attempts. Try again in ' . LOGIN_LOCKOUT_MINUTES . ' minutes.', 429);
-        }
 
         $stmt = $db->prepare('SELECT fu.*, f.franchise_no, f.alpha_code, f.co_name FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.email = ? LIMIT 1');
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
         if (!$user || !password_verify($pass, $user['password_hash'])) {
-            $db->prepare('INSERT INTO login_attempts (email, ip_address) VALUES (?, ?)')->execute([$email, $ip]);
             Response::error('Invalid email or password', 401);
         }
-
-        // Clear login attempts on success
-        $db->prepare('DELETE FROM login_attempts WHERE email = ?')->execute([$email]);
 
         $token = Auth::encode([
             'user_id'      => $user['id'],
