@@ -7,8 +7,7 @@ yarn-error.log*
 pnpm-debug.log*
 .pnpm-store/
 
-# Vite build output (served from public/, not committed)
-public/
+# Vite intermediate dist (public/ is the deploy target, committed for hPanel)
 frontend/dist/
 
 # ── PHP / Backend ─────────────────────────────────────────────
