@@ -7,16 +7,6 @@ yarn-error.log*
 pnpm-debug.log*
 .pnpm-store/
 
-# Vite intermediate dist (public/ is the deploy target, committed for hPanel)
-frontend/dist/
-
-# ── PHP / Backend ─────────────────────────────────────────────
-backend/libs/tcpdf/       # download separately from tcpdf.org
-backend/libs/mpdf/
-
-# ── Uploads (user-generated content) ─────────────────────────
-uploads/
-
 # ── Environment / Secrets ────────────────────────────────────
 # Uncomment the next line once you've filled in real credentials:
 # backend/config/Config.php
