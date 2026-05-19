@@ -19,7 +19,13 @@ class Request {
     }
 
     public static function bearerToken(): string {
-        $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+        $header = $_SERVER['HTTP_AUTHORIZATION']
+            ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
+            ?? '';
+        if (!$header) {
+            $all    = function_exists('getallheaders') ? getallheaders() : [];
+            $header = $all['Authorization'] ?? $all['authorization'] ?? '';
+        }
         if (preg_match('/Bearer\s+(.*)$/i', $header, $m)) {
             return $m[1];
         }

@@ -27,6 +27,7 @@ require_once __DIR__ . '/controllers/ClientController.php';
 require_once __DIR__ . '/controllers/QuotationController.php';
 require_once __DIR__ . '/controllers/InvoiceController.php';
 require_once __DIR__ . '/controllers/ReportController.php';
+require_once __DIR__ . '/controllers/UserController.php';
 
 // ── Error handler ────────────────────────────────────────────────────────────
 set_exception_handler(function (Throwable $e) {
@@ -54,6 +55,12 @@ $router->add('POST', '/franchises/{id}/logo',            [FranchiseController::c
 $router->add('GET',  '/franchises/{id}/users',           [FranchiseController::class, 'users']);
 $router->add('POST', '/franchises/{id}/users',           [FranchiseController::class, 'createUser']);
 
+// Franchise user management (franchise-scoped)
+$router->add('GET',    '/users',       [UserController::class, 'index']);
+$router->add('POST',   '/users',       [UserController::class, 'store']);
+$router->add('PUT',    '/users/{id}',  [UserController::class, 'update']);
+$router->add('DELETE', '/users/{id}',  [UserController::class, 'destroy']);
+
 // Clients
 $router->add('GET',  '/clients',                         [ClientController::class, 'index']);
 $router->add('POST', '/clients',                         [ClientController::class, 'store']);
@@ -76,6 +83,12 @@ $router->add('GET',  '/invoices/{id}',                   [InvoiceController::cla
 $router->add('PUT',  '/invoices/{id}',                   [InvoiceController::class, 'update']);
 $router->add('POST', '/invoices/{id}/pay',               [InvoiceController::class, 'recordPayment']);
 $router->add('GET',  '/invoices/{id}/pdf',               [InvoiceController::class, 'pdf']);
+
+// User management (franchise-scoped)
+$router->add('GET',    '/users',       [UserController::class, 'index']);
+$router->add('POST',   '/users',       [UserController::class, 'store']);
+$router->add('PUT',    '/users/{id}',  [UserController::class, 'update']);
+$router->add('DELETE', '/users/{id}',  [UserController::class, 'destroy']);
 
 // Reports & Analytics
 $router->add('GET',  '/reports/summary',                 [ReportController::class, 'summary']);

@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Eye, EyeOff, Lock, Mail, AlertCircle } from 'lucide-react';
 
 export default function Login() {
   const { login, user, isSuperAdmin } = useAuth();
-  const navigate = useNavigate();
 
   const [form, setForm] = useState({ email: '', password: '' });
   const [show, setShow] = useState(false);
@@ -13,8 +12,7 @@ export default function Login() {
   const [error, setError] = useState('');
 
   if (user) {
-    navigate(isSuperAdmin ? '/super/dashboard' : '/dashboard', { replace: true });
-    return null;
+    return <Navigate to={isSuperAdmin ? '/super/dashboard' : '/dashboard'} replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -22,8 +20,8 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      const u = await login(form.email, form.password);
-      navigate(u.role === 'super_admin' ? '/super/dashboard' : '/dashboard', { replace: true });
+      await login(form.email, form.password);
+      // No navigate() here — setUser() in login() triggers re-render → <Navigate> above fires
     } catch (err) {
       setError(err.message || 'Login failed');
     } finally {
