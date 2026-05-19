@@ -1,0 +1,220 @@
+<?php
+class QuotationController {
+    public static function index(): void {
+        $user     = Middleware::requireAuth();
+        $db       = Database::getInstance();
+        $franchId = Middleware::scopedFranchiseId($user);
+        $status   = Request::query('status', '');
+        $clientId = (int) Request::query('client_id', 0);
+        $page     = max(1, (int) Request::query('page', 1));
+        $limit    = min(100, max(10, (int) Request::query('limit', 20)));
+        $offset   = ($page - 1) * $limit;
+
+        $where  = ['1=1'];
+        $params = [];
+        if ($franchId) {
+            $where[]  = 'q.franchise_id = ?';
+            $params[] = $franchId;
+        }
+        if ($status) {
+            $where[]  = 'q.status = ?';
+            $params[] = $status;
+        }
+        if ($clientId) {
+            $where[]  = 'q.client_id = ?';
+            $params[] = $clientId;
+        }
+        $ws = implode(' AND ', $where);
+
+        $countStmt = $db->prepare("SELECT COUNT(*) FROM quotations q WHERE $ws");
+        $countStmt->execute($params);
+        $total = (int) $countStmt->fetchColumn();
+
+        $stmt = $db->prepare("SELECT q.*, c.name AS client_name, c.client_ref_no, f.co_name AS franchise_name
+            FROM quotations q
+            JOIN clients c ON c.id = q.client_id
+            JOIN franchises f ON f.id = q.franchise_id
+            WHERE $ws ORDER BY q.created_at DESC LIMIT $limit OFFSET $offset");
+        $stmt->execute($params);
+
+        Response::paginated($stmt->fetchAll(), $total, $page, $limit);
+    }
+
+    public static function store(): void {
+        $user = Middleware::requireAuth();
+        $data = Request::body();
+        $db   = Database::getInstance();
+
+        $franchId = $user['role'] === 'super_admin'
+            ? (int)($data['franchise_id'] ?? 0)
+            : (int)$user['franchise_id'];
+
+        if (!$franchId) Response::error('franchise_id required', 422);
+        if (empty($data['client_id'])) Response::error('client_id required', 422);
+        if (empty($data['amount'])) Response::error('amount required', 422);
+
+        $stmt = $db->prepare('SELECT alpha_code FROM franchises WHERE id = ?');
+        $stmt->execute([$franchId]);
+        $fr = $stmt->fetch();
+        if (!$fr) Response::error('Franchise not found', 404);
+
+        $amount     = (float)$data['amount'];
+        $taxPercent = (float)($data['tax_percent'] ?? 0);
+        $taxAmount  = ($amount * $taxPercent) / 100;
+        $total      = $amount + $taxAmount;
+
+        $seq    = CodeGenerator::nextQuotationSeq($franchId);
+        $qtNo   = CodeGenerator::quotationNo($fr['alpha_code'], $seq);
+
+        $stmt = $db->prepare('INSERT INTO quotations
+            (franchise_id, client_id, quotation_no, service_type, description,
+             amount, tax_percent, total_amount, status, valid_until, created_by)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+        $stmt->execute([
+            $franchId,
+            (int)$data['client_id'],
+            $qtNo,
+            $data['service_type'] ?? null,
+            $data['description'] ?? null,
+            $amount,
+            $taxPercent,
+            $total,
+            $data['status'] ?? 'draft',
+            $data['valid_until'] ?? null,
+            $user['user_id'],
+        ]);
+
+        $id  = (int) $db->lastInsertId();
+        Response::success(self::findById($id), 'Quotation created', 201);
+    }
+
+    public static function show(string $id): void {
+        $user = Middleware::requireAuth();
+        $qt   = self::findById((int)$id);
+        if (!$qt) Response::error('Quotation not found', 404);
+        Middleware::assertOwnership($user, (int)$qt['franchise_id']);
+        Response::success($qt);
+    }
+
+    public static function update(string $id): void {
+        $user = Middleware::requireAuth();
+        $qt   = self::findById((int)$id);
+        if (!$qt) Response::error('Quotation not found', 404);
+        Middleware::assertOwnership($user, (int)$qt['franchise_id']);
+
+        if ($qt['status'] === 'converted') Response::error('Cannot edit a converted quotation', 422);
+
+        $data   = Request::body();
+        $db     = Database::getInstance();
+        $sets   = [];
+        $params = [];
+
+        if (array_key_exists('service_type', $data))  { $sets[] = 'service_type = ?';  $params[] = $data['service_type']; }
+        if (array_key_exists('description', $data))   { $sets[] = 'description = ?';   $params[] = $data['description']; }
+        if (array_key_exists('valid_until', $data))   { $sets[] = 'valid_until = ?';   $params[] = $data['valid_until']; }
+        if (array_key_exists('status', $data))        { $sets[] = 'status = ?';        $params[] = $data['status']; }
+
+        if (array_key_exists('amount', $data) || array_key_exists('tax_percent', $data)) {
+            $amount     = array_key_exists('amount', $data) ? (float)$data['amount'] : (float)$qt['amount'];
+            $taxPercent = array_key_exists('tax_percent', $data) ? (float)$data['tax_percent'] : (float)$qt['tax_percent'];
+            $total      = $amount + ($amount * $taxPercent / 100);
+            $sets[]   = 'amount = ?';       $params[] = $amount;
+            $sets[]   = 'tax_percent = ?';  $params[] = $taxPercent;
+            $sets[]   = 'total_amount = ?'; $params[] = $total;
+        }
+
+        if (empty($sets)) Response::error('No fields to update', 422);
+        $params[] = (int)$id;
+        $db->prepare('UPDATE quotations SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($params);
+        Response::success(self::findById((int)$id), 'Quotation updated');
+    }
+
+    public static function convert(string $id): void {
+        $user = Middleware::requireAuth();
+        $qt   = self::findById((int)$id);
+        if (!$qt) Response::error('Quotation not found', 404);
+        Middleware::assertOwnership($user, (int)$qt['franchise_id']);
+
+        if ($qt['status'] === 'converted') Response::error('Already converted', 409);
+        if (!in_array($qt['status'], ['accepted', 'sent', 'draft'])) {
+            Response::error('Quotation must be accepted/sent before converting', 422);
+        }
+
+        $db   = Database::getInstance();
+        $stmt = $db->prepare('SELECT alpha_code FROM franchises WHERE id = ?');
+        $stmt->execute([$qt['franchise_id']]);
+        $fr = $stmt->fetch();
+
+        $seq  = CodeGenerator::nextInvoiceSeq((int)$qt['franchise_id']);
+        $invNo = CodeGenerator::invoiceNo($fr['alpha_code'], $seq);
+
+        $data    = Request::body();
+        $dueDate = $data['due_date'] ?? date('Y-m-d', strtotime('+30 days'));
+
+        $stmt = $db->prepare('INSERT INTO invoices
+            (franchise_id, client_id, quotation_id, invoice_no, service_type, description,
+             amount, tax_percent, tax_amount, total_amount, payment_status, due_date, created_by)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
+        $stmt->execute([
+            $qt['franchise_id'],
+            $qt['client_id'],
+            $qt['id'],
+            $invNo,
+            $qt['service_type'],
+            $qt['description'],
+            $qt['amount'],
+            $qt['tax_percent'],
+            ($qt['amount'] * $qt['tax_percent'] / 100),
+            $qt['total_amount'],
+            'unpaid',
+            $dueDate,
+            $user['user_id'],
+        ]);
+        $invId = (int)$db->lastInsertId();
+
+        // Mark quotation as converted
+        $db->prepare('UPDATE quotations SET status = ? WHERE id = ?')->execute(['converted', $id]);
+
+        Response::success(['invoice_id' => $invId, 'invoice_no' => $invNo], 'Converted to invoice', 201);
+    }
+
+    public static function pdf(string $id): void {
+        $user = Middleware::requireAuth();
+        $qt   = self::findById((int)$id);
+        if (!$qt) Response::error('Quotation not found', 404);
+        Middleware::assertOwnership($user, (int)$qt['franchise_id']);
+
+        $db     = Database::getInstance();
+        $fStmt  = $db->prepare('SELECT * FROM franchises WHERE id = ?');
+        $fStmt->execute([$qt['franchise_id']]);
+        $fr = $fStmt->fetch();
+
+        $cStmt  = $db->prepare('SELECT * FROM clients WHERE id = ?');
+        $cStmt->execute([$qt['client_id']]);
+        $cl = $cStmt->fetch();
+
+        $content = PdfGenerator::quotation($qt, $fr, $cl);
+
+        // Check if TCPDF was used (binary) or HTML was returned
+        if (substr($content, 0, 4) === '%PDF') {
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: attachment; filename="quotation_' . $qt['quotation_no'] . '.pdf"');
+            echo $content;
+        } else {
+            header('Content-Type: text/html; charset=UTF-8');
+            echo $content;
+        }
+        exit;
+    }
+
+    private static function findById(int $id): ?array {
+        $db   = Database::getInstance();
+        $stmt = $db->prepare('SELECT q.*, c.name AS client_name, c.client_ref_no, f.co_name AS franchise_name, f.alpha_code
+            FROM quotations q
+            JOIN clients c ON c.id = q.client_id
+            JOIN franchises f ON f.id = q.franchise_id
+            WHERE q.id = ?');
+        $stmt->execute([$id]);
+        return $stmt->fetch() ?: null;
+    }
+}

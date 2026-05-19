@@ -1,0 +1,91 @@
+<?php
+class AuthController {
+    public static function login(): void {
+        $data  = Request::body();
+        $email = trim($data['email'] ?? '');
+        $pass  = $data['password'] ?? '';
+
+        if (!$email || !$pass) {
+            Response::error('Email and password are required', 422);
+        }
+
+        $db = Database::getInstance();
+        $ip = Request::ip();
+
+        // Rate limiting: check recent failed attempts
+        $since = date('Y-m-d H:i:s', time() - (MAX_LOGIN_ATTEMPTS * 60));
+        $stmt  = $db->prepare(
+            'SELECT COUNT(*) FROM login_attempts WHERE email = ? AND ip_address = ? AND attempted_at > ?'
+        );
+        $stmt->execute([$email, $ip, $since]);
+        if ((int) $stmt->fetchColumn() >= MAX_LOGIN_ATTEMPTS) {
+            Response::error('Too many login attempts. Try again in ' . LOGIN_LOCKOUT_MINUTES . ' minutes.', 429);
+        }
+
+        $stmt = $db->prepare('SELECT fu.*, f.franchise_no, f.alpha_code, f.co_name FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.email = ? LIMIT 1');
+        $stmt->execute([$email]);
+        $user = $stmt->fetch();
+
+        if (!$user || !password_verify($pass, $user['password_hash'])) {
+            $db->prepare('INSERT INTO login_attempts (email, ip_address) VALUES (?, ?)')->execute([$email, $ip]);
+            Response::error('Invalid email or password', 401);
+        }
+
+        // Clear login attempts on success
+        $db->prepare('DELETE FROM login_attempts WHERE email = ?')->execute([$email]);
+
+        $token = Auth::encode([
+            'user_id'      => $user['id'],
+            'franchise_id' => $user['franchise_id'],
+            'role'         => $user['role'],
+            'name'         => $user['name'],
+            'alpha_code'   => $user['alpha_code'],
+        ]);
+
+        Response::success([
+            'token' => $token,
+            'user'  => [
+                'id'           => $user['id'],
+                'name'         => $user['name'],
+                'email'        => $user['email'],
+                'role'         => $user['role'],
+                'franchise_id' => $user['franchise_id'],
+                'franchise_name' => $user['co_name'],
+                'alpha_code'   => $user['alpha_code'],
+            ],
+        ], 'Login successful');
+    }
+
+    public static function me(): void {
+        $user = Middleware::requireAuth();
+        $db   = Database::getInstance();
+        $stmt = $db->prepare('SELECT fu.id, fu.name, fu.email, fu.role, fu.franchise_id, fu.created_at, f.co_name, f.franchise_code, f.alpha_code FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.id = ?');
+        $stmt->execute([$user['user_id']]);
+        $data = $stmt->fetch();
+        if (!$data) Response::error('User not found', 404);
+        Response::success($data);
+    }
+
+    public static function changePassword(): void {
+        $user     = Middleware::requireAuth();
+        $data     = Request::body();
+        $current  = $data['current_password'] ?? '';
+        $newPass  = $data['new_password'] ?? '';
+
+        if (!$current || !$newPass) Response::error('Both passwords required', 422);
+        if (strlen($newPass) < 8) Response::error('New password must be at least 8 characters', 422);
+
+        $db   = Database::getInstance();
+        $stmt = $db->prepare('SELECT password_hash FROM franchise_users WHERE id = ?');
+        $stmt->execute([$user['user_id']]);
+        $row  = $stmt->fetch();
+
+        if (!$row || !password_verify($current, $row['password_hash'])) {
+            Response::error('Current password is incorrect', 401);
+        }
+
+        $hash = password_hash($newPass, PASSWORD_BCRYPT, ['cost' => 12]);
+        $db->prepare('UPDATE franchise_users SET password_hash = ? WHERE id = ?')->execute([$hash, $user['user_id']]);
+        Response::success(null, 'Password changed successfully');
+    }
+}

@@ -1,0 +1,82 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import Login from './pages/Login.jsx';
+import AppShell from './components/AppShell.jsx';
+
+// Super Admin
+import SuperAdminDashboard from './pages/SuperAdmin/Dashboard.jsx';
+import Franchises from './pages/SuperAdmin/Franchises.jsx';
+import FranchiseDetail from './pages/SuperAdmin/FranchiseDetail.jsx';
+import Reports from './pages/SuperAdmin/Reports.jsx';
+import Users from './pages/SuperAdmin/Users.jsx';
+
+// Franchise Admin
+import FranchiseDashboard from './pages/FranchiseAdmin/Dashboard.jsx';
+import Clients from './pages/FranchiseAdmin/Clients.jsx';
+import ClientForm from './pages/FranchiseAdmin/ClientForm.jsx';
+import ClientDetail from './pages/FranchiseAdmin/ClientDetail.jsx';
+import Quotations from './pages/FranchiseAdmin/Quotations.jsx';
+import QuotationForm from './pages/FranchiseAdmin/QuotationForm.jsx';
+import Invoices from './pages/FranchiseAdmin/Invoices.jsx';
+import InvoiceForm from './pages/FranchiseAdmin/InvoiceForm.jsx';
+import Profile from './pages/FranchiseAdmin/Profile.jsx';
+
+function ProtectedRoute({ children, superAdminOnly = false }) {
+  const { user, isSuperAdmin } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  if (superAdminOnly && !isSuperAdmin) return <Navigate to="/dashboard" replace />;
+  return children;
+}
+
+function RootRedirect() {
+  const { user, isSuperAdmin } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  return <Navigate to={isSuperAdmin ? '/super/dashboard' : '/dashboard'} replace />;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+
+          {/* Super Admin Routes */}
+          <Route path="/super" element={
+            <ProtectedRoute superAdminOnly>
+              <AppShell />
+            </ProtectedRoute>
+          }>
+            <Route path="dashboard"        element={<SuperAdminDashboard />} />
+            <Route path="franchises"       element={<Franchises />} />
+            <Route path="franchises/:id"   element={<FranchiseDetail />} />
+            <Route path="reports"          element={<Reports />} />
+            <Route path="users"            element={<Users />} />
+          </Route>
+
+          {/* Franchise Admin / Staff Routes */}
+          <Route path="/" element={
+            <ProtectedRoute>
+              <AppShell />
+            </ProtectedRoute>
+          }>
+            <Route path="dashboard"           element={<FranchiseDashboard />} />
+            <Route path="clients"             element={<Clients />} />
+            <Route path="clients/new"         element={<ClientForm />} />
+            <Route path="clients/:id"         element={<ClientDetail />} />
+            <Route path="clients/:id/edit"    element={<ClientForm />} />
+            <Route path="quotations"          element={<Quotations />} />
+            <Route path="quotations/new"      element={<QuotationForm />} />
+            <Route path="quotations/:id/edit" element={<QuotationForm />} />
+            <Route path="invoices"            element={<Invoices />} />
+            <Route path="invoices/new"        element={<InvoiceForm />} />
+            <Route path="invoices/:id/edit"   element={<InvoiceForm />} />
+            <Route path="profile"             element={<Profile />} />
+          </Route>
+
+          <Route path="*" element={<RootRedirect />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}

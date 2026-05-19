@@ -1,0 +1,203 @@
+import { useEffect, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { ArrowLeft, Users, Receipt, FileText, TrendingUp, Plus, Edit3, Save, X } from 'lucide-react';
+import { api } from '../../api/client.js';
+import StatCard from '../../components/StatCard.jsx';
+import Badge from '../../components/Badge.jsx';
+import LoadingSpinner from '../../components/LoadingSpinner.jsx';
+import Modal from '../../components/Modal.jsx';
+
+const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
+
+function AddUserModal({ franchiseId, onSave, onClose }) {
+  const [form, setForm] = useState({ name:'', email:'', password:'', role:'franchise_admin' });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const set = (k,v) => setForm(f=>({...f,[k]:v}));
+
+  const handleSubmit = async (e) => {
+    e.preventDefault(); setSaving(true); setError('');
+    try {
+      await api.post(`/franchises/${franchiseId}/users`, form);
+      onSave();
+    } catch(err) { setError(err.message); }
+    finally { setSaving(false); }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {error && <div className="p-3 bg-red-50 text-red-700 text-sm rounded-xl border border-red-200">{error}</div>}
+      <div><label className="label">Name</label><input className="input" value={form.name} onChange={e=>set('name',e.target.value)} required /></div>
+      <div><label className="label">Email</label><input className="input" type="email" value={form.email} onChange={e=>set('email',e.target.value)} required /></div>
+      <div><label className="label">Password</label><input className="input" type="password" value={form.password} onChange={e=>set('password',e.target.value)} required minLength={8} /></div>
+      <div>
+        <label className="label">Role</label>
+        <select className="input" value={form.role} onChange={e=>set('role',e.target.value)}>
+          <option value="franchise_admin">Franchise Admin</option>
+          <option value="staff">Staff</option>
+        </select>
+      </div>
+      <div className="flex gap-3 pt-2">
+        <button type="button" onClick={onClose} className="btn-secondary flex-1 justify-center">Cancel</button>
+        <button type="submit" disabled={saving} className="btn-primary flex-1 justify-center">{saving ? 'Creating…':'Create User'}</button>
+      </div>
+    </form>
+  );
+}
+
+export default function FranchiseDetail() {
+  const { id } = useParams();
+  const [franchise, setFranchise] = useState(null);
+  const [users, setUsers]         = useState([]);
+  const [loading, setLoading]     = useState(true);
+  const [editing, setEditing]     = useState(false);
+  const [form, setForm]           = useState({});
+  const [saving, setSaving]       = useState(false);
+  const [userModal, setUserModal] = useState(false);
+
+  const load = () => {
+    Promise.all([
+      api.get(`/franchises/${id}`),
+      api.get(`/franchises/${id}/users`),
+    ]).then(([f, u]) => {
+      setFranchise(f.data);
+      setForm(f.data);
+      setUsers(u.data);
+    }).finally(() => setLoading(false));
+  };
+  useEffect(() => { load(); }, [id]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await api.put(`/franchises/${id}`, form);
+      setEditing(false);
+      load();
+    } finally { setSaving(false); }
+  };
+
+  if (loading) return <LoadingSpinner text="Loading franchise…" />;
+  if (!franchise) return <div className="text-center py-12 text-slate-500">Franchise not found</div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <Link to="/super/franchises" className="btn-ghost py-2 px-3">
+          <ArrowLeft size={16} /> Back
+        </Link>
+        <div className="flex-1">
+          <h2 className="page-title">{franchise.co_name}</h2>
+          <p className="text-sm text-slate-500 font-mono">{franchise.franchise_code}</p>
+        </div>
+        <Badge value={franchise.status} />
+        {!editing ? (
+          <button onClick={() => setEditing(true)} className="btn-secondary">
+            <Edit3 size={15} /> Edit
+          </button>
+        ) : (
+          <div className="flex gap-2">
+            <button onClick={() => setEditing(false)} className="btn-secondary"><X size={15} /> Cancel</button>
+            <button onClick={handleSave} disabled={saving} className="btn-primary"><Save size={15} /> {saving?'Saving…':'Save'}</button>
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard title="Total Clients"       value={franchise.client_count}           icon={Users}     color="blue" />
+        <StatCard title="Total Revenue"       value={fmt(franchise.total_revenue)}     icon={TrendingUp} color="green" />
+        <StatCard title="Unpaid Invoices"     value={franchise.unpaid_invoices}         icon={Receipt}   color="amber" />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Franchise Info */}
+        <div className="card">
+          <h3 className="font-semibold text-secondary mb-4">Franchise Details</h3>
+          <div className="space-y-3 text-sm">
+            {[
+              ['Company Name', 'co_name'],
+              ['Email', 'email_preferred'],
+              ['District Code', 'district_code'],
+              ['Alpha Code', 'alpha_code'],
+              ['Year-Month', 'year_month'],
+            ].map(([label, key]) => (
+              <div key={key} className="flex items-center gap-4">
+                <span className="w-36 text-slate-500 shrink-0">{label}</span>
+                {editing && ['co_name','email_preferred'].includes(key) ? (
+                  <input className="input flex-1 py-1.5" value={form[key]||''} onChange={e => setForm(f=>({...f,[key]:e.target.value}))} />
+                ) : (
+                  <span className="font-medium text-secondary">{franchise[key] || '—'}</span>
+                )}
+              </div>
+            ))}
+            <div className="flex items-center gap-4">
+              <span className="w-36 text-slate-500 shrink-0">Status</span>
+              {editing ? (
+                <select className="input flex-1 py-1.5" value={form.status} onChange={e => setForm(f=>({...f,status:e.target.value}))}>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              ) : <Badge value={franchise.status} />}
+            </div>
+          </div>
+        </div>
+
+        {/* Bank Info */}
+        <div className="card">
+          <h3 className="font-semibold text-secondary mb-4">Bank & Payment Details</h3>
+          <div className="space-y-3 text-sm">
+            {[
+              ['Account No', 'bank_account_no'],
+              ['Account Type', 'account_type'],
+              ['IFSC', 'ifsc'],
+              ['Branch', 'branch'],
+              ['UPI / Mobile', 'mobile_for_pay'],
+            ].map(([label, key]) => (
+              <div key={key} className="flex items-center gap-4">
+                <span className="w-36 text-slate-500 shrink-0">{label}</span>
+                {editing ? (
+                  <input className="input flex-1 py-1.5" value={form[key]||''} onChange={e => setForm(f=>({...f,[key]:e.target.value}))} />
+                ) : (
+                  <span className="font-medium text-secondary">{franchise[key] || '—'}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Users */}
+      <div className="card p-0 overflow-hidden">
+        <div className="px-5 py-4 border-b border-outline flex items-center justify-between">
+          <h3 className="font-semibold text-secondary">Franchise Users ({users.length})</h3>
+          <button onClick={() => setUserModal(true)} className="btn-primary text-xs py-2 px-3">
+            <Plus size={14} /> Add User
+          </button>
+        </div>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-outline bg-slate-50/60">
+            {['Name','Email','Role','Joined'].map(h => (
+              <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">{h}</th>
+            ))}
+          </tr></thead>
+          <tbody className="divide-y divide-slate-50">
+            {users.map(u => (
+              <tr key={u.id} className="hover:bg-slate-50/50">
+                <td className="px-4 py-3 font-medium">{u.name}</td>
+                <td className="px-4 py-3 text-slate-500">{u.email}</td>
+                <td className="px-4 py-3"><Badge value={u.role} /></td>
+                <td className="px-4 py-3 text-slate-400 text-xs">{new Date(u.created_at).toLocaleDateString('en-IN')}</td>
+              </tr>
+            ))}
+            {users.length === 0 && (
+              <tr><td colSpan={4} className="px-4 py-8 text-center text-slate-400">No users yet</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <Modal open={userModal} onClose={() => setUserModal(false)} title="Add Franchise User">
+        <AddUserModal franchiseId={id} onSave={() => { setUserModal(false); load(); }} onClose={() => setUserModal(false)} />
+      </Modal>
+    </div>
+  );
+}

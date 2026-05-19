@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-ChildItem \"c:\\\\xampp\\\\htdocs\\\\ennkhaadmin\" -Recurse -File | Where-Object { $_.DirectoryName -notmatch \"node_modules|\\\\.git\" } | Select-Object @{N='Path';E={$_.FullName.Replace\\('c:\\\\xampp\\\\htdocs\\\\ennkhaadmin\\\\',''\\)}} | Sort-Object Path | Format-Table -AutoSize)"
+    ]
+  }
+}
