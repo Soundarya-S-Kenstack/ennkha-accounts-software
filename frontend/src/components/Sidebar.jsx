@@ -8,6 +8,8 @@ import {
 const superAdminNav = [
   { to: '/super/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/super/franchises', icon: Building2, label: 'Franchises' },
+  { to: '/super/quotations', icon: FileText, label: 'Quotations' },
+  { to: '/super/invoices', icon: Receipt, label: 'Invoices' },
   { to: '/super/reports', icon: BarChart3, label: 'Reports' },
   { to: '/super/users', icon: Users, label: 'User Management' },
 ];

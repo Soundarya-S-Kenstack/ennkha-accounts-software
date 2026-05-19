@@ -9,6 +9,8 @@ import Franchises from './pages/SuperAdmin/Franchises.jsx';
 import FranchiseDetail from './pages/SuperAdmin/FranchiseDetail.jsx';
 import Reports from './pages/SuperAdmin/Reports.jsx';
 import Users from './pages/SuperAdmin/Users.jsx';
+import SuperInvoices from './pages/SuperAdmin/Invoices.jsx';
+import SuperQuotations from './pages/SuperAdmin/Quotations.jsx';
 
 // Franchise Admin
 import FranchiseDashboard from './pages/FranchiseAdmin/Dashboard.jsx';
@@ -52,6 +54,8 @@ export default function App() {
             <Route path="franchises/:id"   element={<FranchiseDetail />} />
             <Route path="reports"          element={<Reports />} />
             <Route path="users"            element={<Users />} />
+            <Route path="invoices"         element={<SuperInvoices />} />
+            <Route path="quotations"       element={<SuperQuotations />} />
           </Route>
 
           {/* Franchise Admin / Staff Routes */}
