@@ -34,6 +34,77 @@ export async function apiFetch(path, options = {}) {
   return data;
 }
 
+async function fetchDoc(path) {
+  const token = localStorage.getItem('ennkha_token');
+  const res = await fetch(`${BASE_URL}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || `Failed (${res.status})`);
+  }
+  return res;
+}
+
+/** Open document in a new tab */
+export async function openPdf(path) {
+  const res  = await fetchDoc(path);
+  const blob = await res.blob();
+  const url  = URL.createObjectURL(blob);
+  window.open(url, '_blank');
+}
+
+/** Open in a new window and trigger the browser print dialog */
+export async function printPdf(path) {
+  const win  = window.open('', '_blank');
+  if (!win) { alert('Allow pop-ups to use Print.'); return; }
+
+  win.document.write('<!doctype html><title>Preparing print...</title><body style="font-family:system-ui,sans-serif;padding:24px">Preparing document...</body>');
+  win.document.close();
+
+  try {
+    const res = await fetchDoc(path);
+    const type = res.headers.get('content-type') || '';
+
+    if (type.includes('application/pdf')) {
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      win.location.href = url;
+      win.focus();
+      setTimeout(() => {
+        try { win.print(); } catch (_) {}
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }, 1000);
+      return;
+    }
+
+    const html = await res.text();
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    win.addEventListener('load', () => { win.print(); }, { once: true });
+    setTimeout(() => { try { win.print(); } catch (_) {} }, 800);
+  } catch (error) {
+    win.close();
+    throw error;
+  }
+}
+
+/** Download as a file */
+export async function downloadPdf(path, filename) {
+  const res  = await fetchDoc(path);
+  const blob = await res.blob();
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export const api = {
   get:    (path)       => apiFetch(path),
   post:   (path, body) => apiFetch(path, { method: 'POST',   body: JSON.stringify(body) }),

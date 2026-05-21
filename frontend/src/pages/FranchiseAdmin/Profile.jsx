@@ -1,48 +1,130 @@
-import { useEffect, useState } from 'react';
-import { Save, Lock } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Save, Lock, Camera, ImagePlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { api } from '../../api/client.js';
+import Avatar from '../../components/Avatar.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
 
-export default function Profile() {
-  const { user } = useAuth();
-  const [franchise, setFranchise]   = useState(null);
-  const [form, setForm]             = useState({});
-  const [pwForm, setPwForm]         = useState({ current_password:'', new_password:'', confirm_password:'' });
-  const [loading, setLoading]       = useState(true);
-  const [saving, setSaving]         = useState(false);
-  const [pwSaving, setPwSaving]     = useState(false);
-  const [msg, setMsg]               = useState('');
-  const [pwMsg, setPwMsg]           = useState('');
-  const [error, setError]           = useState('');
-  const [pwError, setPwError]       = useState('');
+const BASE_URL = '/api';
 
-  const set   = (k,v) => setForm(f=>({...f,[k]:v}));
-  const setPw = (k,v) => setPwForm(f=>({...f,[k]:v}));
+async function uploadFile(endpoint, fieldName, file) {
+  const token = localStorage.getItem('ennkha_token');
+  const fd = new FormData();
+  fd.append(fieldName, file);
+  const res = await fetch(`${BASE_URL}${endpoint}`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: fd,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Upload failed');
+  return data.data;
+}
+
+function LogoBadge({ logoUrl, alphaCode, size = 80 }) {
+  const [broken, setBroken] = useState(false);
+  if (logoUrl && !broken) {
+    return (
+      <img
+        src={logoUrl}
+        alt="Company logo"
+        className="rounded-xl object-contain border border-outline bg-white"
+        style={{ width: size, height: size }}
+        onError={() => setBroken(true)}
+      />
+    );
+  }
+  const code = (alphaCode || '??').toUpperCase().slice(0, 3);
+  return (
+    <div
+      className="rounded-xl flex items-center justify-center shrink-0 font-bold select-none bg-primary text-white"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.28) }}
+    >
+      {code}
+    </div>
+  );
+}
+
+export default function Profile() {
+  const { user, updateUser } = useAuth();
+  const avatarRef = useRef(null);
+  const logoRef   = useRef(null);
+
+  const [franchise, setFranchise]         = useState(null);
+  const [logoUrl, setLogoUrl]             = useState('');
+  const [form, setForm]                   = useState({});
+  const [pwForm, setPwForm]               = useState({ current_password: '', new_password: '', confirm_password: '' });
+  const [loading, setLoading]             = useState(true);
+  const [saving, setSaving]               = useState(false);
+  const [pwSaving, setPwSaving]           = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [msg, setMsg]                     = useState('');
+  const [pwMsg, setPwMsg]                 = useState('');
+  const [error, setError]                 = useState('');
+  const [pwError, setPwError]             = useState('');
+
+  const set   = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  const setPw = (k, v) => setPwForm(f => ({ ...f, [k]: v }));
 
   useEffect(() => {
-    api.get(`/franchises/${user.franchise_id}`).then(r => {
-      const d = r?.data;
-      if (!d) return;
-      setFranchise(d);
-      setForm({
-        co_name:         d.co_name        ?? '',
-        email_preferred: d.email_preferred ?? '',
-        bank_account_no: d.bank_account_no ?? '',
-        account_type:    d.account_type    ?? '',
-        ifsc:            d.ifsc            ?? '',
-        branch:          d.branch          ?? '',
-        mobile_for_pay:  d.mobile_for_pay  ?? '',
-      });
-    }).catch(() => {}).finally(() => setLoading(false));
+    fetch(`${BASE_URL}/franchises/${user.franchise_id}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('ennkha_token')}` },
+    })
+      .then(r => r.json())
+      .then(r => {
+        const d = r?.data;
+        if (!d) return;
+        setFranchise(d);
+        setLogoUrl(d.co_logo || '');
+        setForm({
+          co_name:         d.co_name         ?? '',
+          email_preferred: d.email_preferred  ?? '',
+          bank_account_no: d.bank_account_no  ?? '',
+          account_type:    d.account_type     ?? '',
+          ifsc:            d.ifsc             ?? '',
+          branch:          d.branch           ?? '',
+          mobile_for_pay:  d.mobile_for_pay   ?? '',
+        });
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, [user.franchise_id]);
+
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarUploading(true); setError('');
+    try {
+      const result = await uploadFile('/users/me/avatar', 'avatar', file);
+      updateUser({ avatar_url: result.avatar_url });
+    } catch (err) { setError(err.message); }
+    finally { setAvatarUploading(false); e.target.value = ''; }
+  };
+
+  const handleLogoChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLogoUploading(true); setError('');
+    try {
+      const result = await uploadFile(`/franchises/${user.franchise_id}/logo`, 'logo', file);
+      setLogoUrl(result.logo_url);
+    } catch (err) { setError(err.message); }
+    finally { setLogoUploading(false); e.target.value = ''; }
+  };
 
   const handleSave = async (e) => {
     e.preventDefault(); setSaving(true); setMsg(''); setError('');
     try {
-      await api.put(`/franchises/${user.franchise_id}`, form);
+      const token = localStorage.getItem('ennkha_token');
+      const res = await fetch(`${BASE_URL}/franchises/${user.franchise_id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Save failed');
       setMsg('Profile updated successfully!');
-    } catch(err) { setError(err.message); }
+    } catch (err) { setError(err.message); }
     finally { setSaving(false); }
   };
 
@@ -52,10 +134,17 @@ export default function Profile() {
     if (pwForm.new_password.length < 8) { setPwError('Minimum 8 characters'); return; }
     setPwSaving(true); setPwMsg(''); setPwError('');
     try {
-      await api.post('/auth/change-password', { current_password: pwForm.current_password, new_password: pwForm.new_password });
+      const token = localStorage.getItem('ennkha_token');
+      const res = await fetch(`${BASE_URL}/auth/change-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ current_password: pwForm.current_password, new_password: pwForm.new_password }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed');
       setPwMsg('Password changed successfully!');
-      setPwForm({ current_password:'', new_password:'', confirm_password:'' });
-    } catch(err) { setPwError(err.message); }
+      setPwForm({ current_password: '', new_password: '', confirm_password: '' });
+    } catch (err) { setPwError(err.message); }
     finally { setPwSaving(false); }
   };
 
@@ -68,55 +157,130 @@ export default function Profile() {
         <p className="page-subtitle">{franchise?.franchise_code}</p>
       </div>
 
+      {/* Profile + Logo card */}
+      <div className="card">
+        <div className="flex flex-wrap gap-6">
+
+          {/* User avatar */}
+          <div className="flex items-center gap-4 flex-1 min-w-0">
+            <div className="relative shrink-0">
+              <Avatar user={user} size={72} />
+              <button
+                onClick={() => avatarRef.current?.click()}
+                disabled={avatarUploading}
+                className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors"
+                title="Change photo"
+              >
+                <Camera size={11} />
+              </button>
+              <input ref={avatarRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleAvatarChange} />
+            </div>
+            <div className="min-w-0">
+              <div className="font-semibold text-secondary">{user.name}</div>
+              <div className="text-sm text-slate-500 truncate">{user.email}</div>
+              <div className="text-xs text-slate-400 mt-0.5 capitalize">{user.role?.replace('_', ' ')}</div>
+              {avatarUploading && <div className="text-xs text-primary mt-1">Uploading…</div>}
+            </div>
+          </div>
+
+          {/* Divider */}
+          <div className="w-px bg-outline hidden sm:block" />
+
+          {/* Company logo */}
+          <div className="flex items-center gap-4 flex-1 min-w-0">
+            <div className="relative shrink-0">
+              <LogoBadge logoUrl={logoUrl} alphaCode={franchise?.alpha_code} size={72} />
+              <button
+                onClick={() => logoRef.current?.click()}
+                disabled={logoUploading}
+                className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors"
+                title="Change company logo"
+              >
+                <ImagePlus size={11} />
+              </button>
+              <input ref={logoRef} type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="hidden" onChange={handleLogoChange} />
+            </div>
+            <div className="min-w-0">
+              <div className="font-semibold text-secondary">{franchise?.co_name}</div>
+              <div className="text-xs text-slate-400 mt-0.5">Company logo</div>
+              <div className="text-xs text-slate-400">Used in invoices & quotations</div>
+              {logoUploading && <div className="text-xs text-primary mt-1">Uploading…</div>}
+            </div>
+          </div>
+
+        </div>
+      </div>
+
       {/* Franchise Info */}
       <form onSubmit={handleSave} className="card space-y-4">
         <h3 className="font-semibold text-secondary border-b border-outline pb-3">Franchise Information</h3>
-        {msg && <div className="p-3 bg-emerald-50 text-emerald-700 text-sm rounded-xl border border-emerald-200">{msg}</div>}
+        {msg   && <div className="p-3 bg-emerald-50 text-emerald-700 text-sm rounded-xl border border-emerald-200">{msg}</div>}
         {error && <div className="p-3 bg-red-50 text-red-700 text-sm rounded-xl border border-red-200">{error}</div>}
         <div className="grid grid-cols-2 gap-4">
-          <div><label className="label">Company Name</label><input className="input" value={form.co_name||''} onChange={e=>set('co_name',e.target.value)} required /></div>
-          <div><label className="label">Email</label><input className="input" type="email" value={form.email_preferred||''} onChange={e=>set('email_preferred',e.target.value)} /></div>
+          <div>
+            <label className="label">Company Name</label>
+            <input className="input" value={form.co_name || ''} onChange={e => set('co_name', e.target.value)} required />
+          </div>
+          <div>
+            <label className="label">Email</label>
+            <input className="input" type="email" value={form.email_preferred || ''} onChange={e => set('email_preferred', e.target.value)} />
+          </div>
         </div>
         <div className="border-t border-outline pt-4">
           <p className="label mb-3">Bank Details</p>
           <div className="grid grid-cols-2 gap-4">
-            <div><label className="label">Account No</label><input className="input" value={form.bank_account_no||''} onChange={e=>set('bank_account_no',e.target.value)} /></div>
-            <div><label className="label">Account Type</label>
-              <select className="input" value={form.account_type||''} onChange={e=>set('account_type',e.target.value)}>
-                <option value="">Select</option><option>Savings</option><option>Current</option>
+            <div>
+              <label className="label">Account No</label>
+              <input className="input" value={form.bank_account_no || ''} onChange={e => set('bank_account_no', e.target.value)} />
+            </div>
+            <div>
+              <label className="label">Account Type</label>
+              <select className="input" value={form.account_type || ''} onChange={e => set('account_type', e.target.value)}>
+                <option value="">Select</option>
+                <option>Savings</option>
+                <option>Current</option>
               </select>
             </div>
-            <div><label className="label">IFSC</label><input className="input font-mono uppercase" value={form.ifsc||''} onChange={e=>set('ifsc',e.target.value.toUpperCase())} /></div>
-            <div><label className="label">Branch</label><input className="input" value={form.branch||''} onChange={e=>set('branch',e.target.value)} /></div>
-            <div><label className="label">UPI / Mobile</label><input className="input" value={form.mobile_for_pay||''} onChange={e=>set('mobile_for_pay',e.target.value)} /></div>
+            <div>
+              <label className="label">IFSC</label>
+              <input className="input font-mono uppercase" value={form.ifsc || ''} onChange={e => set('ifsc', e.target.value.toUpperCase())} />
+            </div>
+            <div>
+              <label className="label">Branch</label>
+              <input className="input" value={form.branch || ''} onChange={e => set('branch', e.target.value)} />
+            </div>
+            <div>
+              <label className="label">UPI / Mobile</label>
+              <input className="input" value={form.mobile_for_pay || ''} onChange={e => set('mobile_for_pay', e.target.value)} />
+            </div>
           </div>
         </div>
         <button type="submit" disabled={saving} className="btn-primary">
-          <Save size={15}/> {saving ? 'Saving…' : 'Save Changes'}
+          <Save size={15} /> {saving ? 'Saving…' : 'Save Changes'}
         </button>
       </form>
 
       {/* Change Password */}
       <form onSubmit={handlePwChange} className="card space-y-4">
         <h3 className="font-semibold text-secondary border-b border-outline pb-3 flex items-center gap-2">
-          <Lock size={16}/> Change Password
+          <Lock size={16} /> Change Password
         </h3>
-        {pwMsg && <div className="p-3 bg-emerald-50 text-emerald-700 text-sm rounded-xl border border-emerald-200">{pwMsg}</div>}
+        {pwMsg   && <div className="p-3 bg-emerald-50 text-emerald-700 text-sm rounded-xl border border-emerald-200">{pwMsg}</div>}
         {pwError && <div className="p-3 bg-red-50 text-red-700 text-sm rounded-xl border border-red-200">{pwError}</div>}
         <div>
           <label className="label">Current Password</label>
-          <input className="input" type="password" value={pwForm.current_password} onChange={e=>setPw('current_password',e.target.value)} required />
+          <input className="input" type="password" value={pwForm.current_password} onChange={e => setPw('current_password', e.target.value)} required />
         </div>
         <div>
           <label className="label">New Password</label>
-          <input className="input" type="password" value={pwForm.new_password} onChange={e=>setPw('new_password',e.target.value)} required minLength={8} />
+          <input className="input" type="password" value={pwForm.new_password} onChange={e => setPw('new_password', e.target.value)} required minLength={8} />
         </div>
         <div>
           <label className="label">Confirm New Password</label>
-          <input className="input" type="password" value={pwForm.confirm_password} onChange={e=>setPw('confirm_password',e.target.value)} required />
+          <input className="input" type="password" value={pwForm.confirm_password} onChange={e => setPw('confirm_password', e.target.value)} required />
         </div>
         <button type="submit" disabled={pwSaving} className="btn-primary">
-          <Lock size={15}/> {pwSaving ? 'Changing…' : 'Change Password'}
+          <Lock size={15} /> {pwSaving ? 'Changing…' : 'Change Password'}
         </button>
       </form>
     </div>

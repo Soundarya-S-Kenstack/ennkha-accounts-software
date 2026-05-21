@@ -1,7 +1,10 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Plus, Search } from 'lucide-react';
 import { usePaginated, useApi } from '../../hooks/useApi.js';
 import DataTable from '../../components/DataTable.jsx';
 import Badge from '../../components/Badge.jsx';
+import DocActions from '../../components/DocActions.jsx';
 
 const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 const STATUSES = ['', 'draft', 'sent', 'accepted', 'rejected', 'converted'];
@@ -9,14 +12,14 @@ const STATUSES = ['', 'draft', 'sent', 'accepted', 'rejected', 'converted'];
 export default function SuperQuotations() {
   const [franchiseId, setFranchiseId] = useState('');
   const [status, setStatus]           = useState('');
+  const [search, setSearch]           = useState('');
 
   const { data: franchises } = useApi('/franchises/all');
   const { data, meta, loading, page, setPage } = usePaginated('/quotations', {
     ...(franchiseId ? { franchise_id: franchiseId } : {}),
     ...(status      ? { status }                    : {}),
+    ...(search      ? { search }                    : {}),
   });
-
-  const handlePdf = (id) => window.open(`/api/quotations/${id}/pdf`, '_blank');
 
   const columns = [
     {
@@ -42,9 +45,16 @@ export default function SuperQuotations() {
     { key: 'valid_until',  label: 'Valid Until', render: v => v ? new Date(v).toLocaleDateString('en-IN') : '—' },
     { key: 'created_at',   label: 'Created', render: v => new Date(v).toLocaleDateString('en-IN') },
     {
-      key: 'id', label: '',
-      render: id => (
-        <button onClick={() => handlePdf(id)} className="btn-ghost text-xs py-1 px-2">PDF</button>
+      key: 'id', label: 'Actions',
+      render: (id, row) => (
+        <DocActions path={`/quotations/${id}/pdf`} filename={`${row.quotation_no}.pdf`}>
+          {row.status !== 'converted' && (
+            <>
+              <div className="w-px h-4 bg-slate-200 mx-0.5" />
+              <Link to={`/super/quotations/${id}/edit`} className="btn-ghost text-xs py-1 px-2">Edit</Link>
+            </>
+          )}
+        </DocActions>
       ),
     },
   ];
@@ -56,13 +66,25 @@ export default function SuperQuotations() {
           <h2 className="page-title">All Quotations</h2>
           <p className="page-subtitle">{meta?.total ?? 0} quotations across all franchises</p>
         </div>
+        <Link to="/super/quotations/new" className="btn-primary">
+          <Plus size={16} /> New Quotation
+        </Link>
       </div>
 
       <div className="flex flex-wrap gap-3">
+        <div className="relative">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            className="input pl-9 w-56 text-sm"
+            placeholder="Search quotation / client…"
+            value={search}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
+          />
+        </div>
         <select
-          className="input w-56"
+          className="input w-52"
           value={franchiseId}
-          onChange={e => setFranchiseId(e.target.value)}
+          onChange={e => { setFranchiseId(e.target.value); setPage(1); }}
         >
           <option value="">All Franchises</option>
           {(franchises ?? []).map(f => (
@@ -72,7 +94,7 @@ export default function SuperQuotations() {
         <select
           className="input w-44"
           value={status}
-          onChange={e => setStatus(e.target.value)}
+          onChange={e => { setStatus(e.target.value); setPage(1); }}
         >
           {STATUSES.map(s => (
             <option key={s} value={s}>{s ? s.charAt(0).toUpperCase() + s.slice(1) : 'All Status'}</option>

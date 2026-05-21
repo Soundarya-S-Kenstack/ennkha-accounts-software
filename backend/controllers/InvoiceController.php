@@ -6,6 +6,7 @@ class InvoiceController {
         $franchId = Middleware::scopedFranchiseId($user);
         $status   = Request::query('payment_status', '');
         $clientId = (int) Request::query('client_id', 0);
+        $search   = trim(Request::query('search', ''));
         $page     = max(1, (int) Request::query('page', 1));
         $limit    = min(100, max(10, (int) Request::query('limit', 20)));
         $offset   = ($page - 1) * $limit;
@@ -24,9 +25,14 @@ class InvoiceController {
             $where[]  = 'i.client_id = ?';
             $params[] = $clientId;
         }
+        if ($search) {
+            $where[]  = '(i.invoice_no LIKE ? OR c.name LIKE ? OR i.service_type LIKE ? OR CAST(i.service_items AS CHAR) LIKE ?)';
+            $s = "%$search%";
+            $params   = [...$params, $s, $s, $s, $s];
+        }
         $ws = implode(' AND ', $where);
 
-        $countStmt = $db->prepare("SELECT COUNT(*) FROM invoices i WHERE $ws");
+        $countStmt = $db->prepare("SELECT COUNT(*) FROM invoices i JOIN clients c ON c.id = i.client_id WHERE $ws");
         $countStmt->execute($params);
         $total = (int)$countStmt->fetchColumn();
 
@@ -52,36 +58,36 @@ class InvoiceController {
 
         if (!$franchId) Response::error('franchise_id required', 422);
         if (empty($data['client_id'])) Response::error('client_id required', 422);
-        if (empty($data['amount'])) Response::error('amount required', 422);
+        $items = BillingCalculator::sanitizeItems($data);
+        if (empty($items)) Response::error('At least one service item is required', 422);
+        $totals = BillingCalculator::totals($items, $data['discount_amount'] ?? 0);
 
         $stmt = $db->prepare('SELECT alpha_code FROM franchises WHERE id = ?');
         $stmt->execute([$franchId]);
         $fr = $stmt->fetch();
         if (!$fr) Response::error('Franchise not found', 404);
 
-        $amount     = (float)$data['amount'];
-        $taxPercent = (float)($data['tax_percent'] ?? 0);
-        $taxAmount  = ($amount * $taxPercent) / 100;
-        $total      = $amount + $taxAmount;
-
         $seq   = CodeGenerator::nextInvoiceSeq($franchId);
         $invNo = CodeGenerator::invoiceNo($fr['alpha_code'], $seq);
 
         $stmt = $db->prepare('INSERT INTO invoices
-            (franchise_id, client_id, quotation_id, invoice_no, service_type, description,
-             amount, tax_percent, tax_amount, total_amount, payment_status, payment_method, due_date, created_by)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+            (franchise_id, client_id, quotation_id, invoice_no, service_type, description, terms_conditions,
+             service_items, amount, tax_percent, tax_amount, discount_amount, total_amount, payment_status, payment_method, due_date, created_by)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
         $stmt->execute([
             $franchId,
             (int)$data['client_id'],
             !empty($data['quotation_id']) ? (int)$data['quotation_id'] : null,
             $invNo,
-            $data['service_type'] ?? null,
-            $data['description'] ?? null,
-            $amount,
-            $taxPercent,
-            $taxAmount,
-            $total,
+            BillingCalculator::serviceType($items),
+            BillingCalculator::description($items),
+            $data['terms_conditions'] ?? null,
+            BillingCalculator::encodeItems($items),
+            $totals['amount'],
+            $totals['tax_percent'],
+            $totals['tax_amount'],
+            $totals['discount_amount'],
+            $totals['total_amount'],
             'unpaid',
             $data['payment_method'] ?? null,
             $data['due_date'] ?? date('Y-m-d', strtotime('+30 days')),
@@ -113,22 +119,26 @@ class InvoiceController {
         $sets   = [];
         $params = [];
 
-        $editable = ['service_type','description','due_date','payment_method'];
+        $editable = ['terms_conditions','due_date','payment_method'];
         foreach ($editable as $f) {
             if (array_key_exists($f, $data)) {
                 $sets[]   = "$f = ?";
                 $params[] = $data[$f];
             }
         }
-        if (array_key_exists('amount', $data) || array_key_exists('tax_percent', $data)) {
-            $amount     = array_key_exists('amount', $data) ? (float)$data['amount'] : (float)$inv['amount'];
-            $taxPercent = array_key_exists('tax_percent', $data) ? (float)$data['tax_percent'] : (float)$inv['tax_percent'];
-            $taxAmount  = $amount * $taxPercent / 100;
-            $total      = $amount + $taxAmount;
-            $sets[]   = 'amount = ?';       $params[] = $amount;
-            $sets[]   = 'tax_percent = ?';  $params[] = $taxPercent;
-            $sets[]   = 'tax_amount = ?';   $params[] = $taxAmount;
-            $sets[]   = 'total_amount = ?'; $params[] = $total;
+        if (array_key_exists('service_items', $data) || array_key_exists('amount', $data) || array_key_exists('tax_percent', $data) || array_key_exists('discount_amount', $data)) {
+            $items = BillingCalculator::sanitizeItems($data, $inv);
+            if (empty($items)) Response::error('At least one service item is required', 422);
+            $totals = BillingCalculator::totals($items, $data['discount_amount'] ?? ($inv['discount_amount'] ?? 0));
+
+            $sets[] = 'service_type = ?';    $params[] = BillingCalculator::serviceType($items);
+            $sets[] = 'description = ?';     $params[] = BillingCalculator::description($items);
+            $sets[] = 'service_items = ?';   $params[] = BillingCalculator::encodeItems($items);
+            $sets[] = 'amount = ?';          $params[] = $totals['amount'];
+            $sets[] = 'tax_percent = ?';     $params[] = $totals['tax_percent'];
+            $sets[] = 'tax_amount = ?';      $params[] = $totals['tax_amount'];
+            $sets[] = 'discount_amount = ?'; $params[] = $totals['discount_amount'];
+            $sets[] = 'total_amount = ?';    $params[] = $totals['total_amount'];
         }
         if (empty($sets)) Response::error('No fields to update', 422);
         $params[] = (int)$id;
@@ -198,6 +208,10 @@ class InvoiceController {
             JOIN franchises f ON f.id = i.franchise_id
             WHERE i.id = ?');
         $stmt->execute([$id]);
-        return $stmt->fetch() ?: null;
+        $row = $stmt->fetch() ?: null;
+        if ($row) {
+            $row['service_items'] = BillingCalculator::decodeItems($row);
+        }
+        return $row;
     }
 }

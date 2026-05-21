@@ -32,12 +32,20 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  const updateUser = useCallback((patch) => {
+    setUser(prev => {
+      const next = { ...prev, ...patch };
+      localStorage.setItem('ennkha_user', JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   const isSuperAdmin    = user?.role === 'super_admin';
   const isFranchiseAdmin = user?.role === 'franchise_admin';
   const isStaff         = user?.role === 'staff';
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isSuperAdmin, isFranchiseAdmin, isStaff }}>
+    <AuthContext.Provider value={{ user, login, logout, updateUser, isSuperAdmin, isFranchiseAdmin, isStaff }}>
       {children}
     </AuthContext.Provider>
   );

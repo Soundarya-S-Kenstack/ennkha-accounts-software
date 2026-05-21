@@ -10,7 +10,10 @@ import FranchiseDetail from './pages/SuperAdmin/FranchiseDetail.jsx';
 import Reports from './pages/SuperAdmin/Reports.jsx';
 import Users from './pages/SuperAdmin/Users.jsx';
 import SuperInvoices from './pages/SuperAdmin/Invoices.jsx';
+import SuperInvoiceForm from './pages/SuperAdmin/InvoiceForm.jsx';
 import SuperQuotations from './pages/SuperAdmin/Quotations.jsx';
+import SuperQuotationForm from './pages/SuperAdmin/QuotationForm.jsx';
+import SuperAdminSettings from './pages/SuperAdmin/Settings.jsx';
 
 // Franchise Admin
 import FranchiseDashboard from './pages/FranchiseAdmin/Dashboard.jsx';
@@ -54,8 +57,13 @@ export default function App() {
             <Route path="franchises/:id"   element={<FranchiseDetail />} />
             <Route path="reports"          element={<Reports />} />
             <Route path="users"            element={<Users />} />
-            <Route path="invoices"         element={<SuperInvoices />} />
-            <Route path="quotations"       element={<SuperQuotations />} />
+            <Route path="invoices"              element={<SuperInvoices />} />
+            <Route path="invoices/new"          element={<SuperInvoiceForm />} />
+            <Route path="invoices/:id/edit"     element={<SuperInvoiceForm />} />
+            <Route path="quotations"            element={<SuperQuotations />} />
+            <Route path="quotations/new"        element={<SuperQuotationForm />} />
+            <Route path="quotations/:id/edit"   element={<SuperQuotationForm />} />
+            <Route path="settings"              element={<SuperAdminSettings />} />
           </Route>
 
           {/* Franchise Admin / Staff Routes */}

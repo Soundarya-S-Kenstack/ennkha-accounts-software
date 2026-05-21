@@ -1,11 +1,35 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Users, Receipt, FileText, TrendingUp, Plus, Edit3, Save, X } from 'lucide-react';
+import { ArrowLeft, Users, Receipt, TrendingUp, Plus, Edit3, Save, X, ImagePlus } from 'lucide-react';
 import { api } from '../../api/client.js';
 import StatCard from '../../components/StatCard.jsx';
 import Badge from '../../components/Badge.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
 import Modal from '../../components/Modal.jsx';
+
+function LogoBadge({ logoUrl, alphaCode, size = 64 }) {
+  const [broken, setBroken] = useState(false);
+  if (logoUrl && !broken) {
+    return (
+      <img
+        src={logoUrl}
+        alt="logo"
+        className="rounded-xl object-contain border border-outline bg-white"
+        style={{ width: size, height: size }}
+        onError={() => setBroken(true)}
+      />
+    );
+  }
+  const code = (alphaCode || '??').toUpperCase().slice(0, 3);
+  return (
+    <div
+      className="rounded-xl flex items-center justify-center shrink-0 font-bold text-white bg-primary"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.28) }}
+    >
+      {code}
+    </div>
+  );
+}
 
 const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
 
@@ -47,13 +71,16 @@ function AddUserModal({ franchiseId, onSave, onClose }) {
 
 export default function FranchiseDetail() {
   const { id } = useParams();
-  const [franchise, setFranchise] = useState(null);
-  const [users, setUsers]         = useState([]);
-  const [loading, setLoading]     = useState(true);
-  const [editing, setEditing]     = useState(false);
-  const [form, setForm]           = useState({});
-  const [saving, setSaving]       = useState(false);
-  const [userModal, setUserModal] = useState(false);
+  const logoRef = useRef(null);
+  const [franchise, setFranchise]         = useState(null);
+  const [users, setUsers]                 = useState([]);
+  const [loading, setLoading]             = useState(true);
+  const [editing, setEditing]             = useState(false);
+  const [form, setForm]                   = useState({});
+  const [saving, setSaving]               = useState(false);
+  const [userModal, setUserModal]         = useState(false);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [logoError, setLogoError]         = useState('');
 
   const load = () => {
     Promise.all([
@@ -76,6 +103,26 @@ export default function FranchiseDetail() {
     } finally { setSaving(false); }
   };
 
+  const handleLogoChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLogoUploading(true); setLogoError('');
+    try {
+      const token = localStorage.getItem('ennkha_token');
+      const fd = new FormData();
+      fd.append('logo', file);
+      const res = await fetch(`/api/franchises/${id}/logo`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      setFranchise(prev => ({ ...prev, co_logo: data.data.logo_url }));
+    } catch (err) { setLogoError(err.message); }
+    finally { setLogoUploading(false); e.target.value = ''; }
+  };
+
   if (loading) return <LoadingSpinner text="Loading franchise…" />;
   if (!franchise) return <div className="text-center py-12 text-slate-500">Franchise not found</div>;
 
@@ -85,10 +132,28 @@ export default function FranchiseDetail() {
         <Link to="/super/franchises" className="btn-ghost py-2 px-3">
           <ArrowLeft size={16} /> Back
         </Link>
-        <div className="flex-1">
+
+        {/* Logo with upload button */}
+        <div className="relative shrink-0">
+          <LogoBadge logoUrl={franchise.co_logo} alphaCode={franchise.alpha_code} size={52} />
+          <button
+            onClick={() => logoRef.current?.click()}
+            disabled={logoUploading}
+            className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors"
+            title="Upload logo"
+          >
+            <ImagePlus size={10} />
+          </button>
+          <input ref={logoRef} type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="hidden" onChange={handleLogoChange} />
+        </div>
+
+        <div className="flex-1 min-w-0">
           <h2 className="page-title">{franchise.co_name}</h2>
           <p className="text-sm text-slate-500 font-mono">{franchise.franchise_code}</p>
+          {logoUploading && <p className="text-xs text-primary">Uploading logo…</p>}
+          {logoError    && <p className="text-xs text-error">{logoError}</p>}
         </div>
+
         <Badge value={franchise.status} />
         {!editing ? (
           <button onClick={() => setEditing(true)} className="btn-secondary">
@@ -97,7 +162,7 @@ export default function FranchiseDetail() {
         ) : (
           <div className="flex gap-2">
             <button onClick={() => setEditing(false)} className="btn-secondary"><X size={15} /> Cancel</button>
-            <button onClick={handleSave} disabled={saving} className="btn-primary"><Save size={15} /> {saving?'Saving…':'Save'}</button>
+            <button onClick={handleSave} disabled={saving} className="btn-primary"><Save size={15} /> {saving ? 'Saving…' : 'Save'}</button>
           </div>
         )}
       </div>

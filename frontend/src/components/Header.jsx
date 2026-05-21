@@ -1,12 +1,14 @@
 import { useLocation } from 'react-router-dom';
-import { Bell, Search } from 'lucide-react';
+import { Bell } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import Avatar from './Avatar.jsx';
 
 const pageNames = {
   '/super/dashboard': 'Dashboard',
   '/super/franchises': 'Franchise Management',
   '/super/reports': 'Reports & Analytics',
   '/super/users': 'User Management',
+  '/super/settings': 'Settings',
   '/dashboard': 'Dashboard',
   '/clients': 'Client Master File',
   '/clients/new': 'Add New Client',
@@ -32,16 +34,11 @@ export default function Header() {
       </div>
 
       <div className="flex items-center gap-2">
-        <button className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-surface text-slate-500 transition-colors">
-          <Search size={18} />
-        </button>
         <button className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-surface text-slate-500 transition-colors relative">
           <Bell size={18} />
         </button>
-        <div className="w-9 h-9 bg-primary-100 rounded-full flex items-center justify-center ml-1">
-          <span className="text-primary font-semibold text-sm">
-            {user?.name?.[0]?.toUpperCase() || 'U'}
-          </span>
+        <div className="ml-1">
+          <Avatar user={user} size={36} />
         </div>
       </div>
     </header>

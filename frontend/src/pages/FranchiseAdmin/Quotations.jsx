@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search, FileText, ExternalLink, RotateCcw } from 'lucide-react';
+import { Plus, RotateCcw } from 'lucide-react';
 import { usePaginated } from '../../hooks/useApi.js';
 import { api } from '../../api/client.js';
 import DataTable from '../../components/DataTable.jsx';
 import Badge from '../../components/Badge.jsx';
+import DocActions from '../../components/DocActions.jsx';
 
 const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
 
@@ -13,7 +14,7 @@ const STATUS_OPTIONS = ['','draft','sent','accepted','rejected','converted'];
 export default function Quotations() {
   const [status, setStatus] = useState('');
   const [converting, setConverting] = useState(null);
-  const { data, meta, loading, page, setPage, refetch } = usePaginated('/quotations', { status });
+  const { data, meta, loading, setPage, refetch } = usePaginated('/quotations', { status });
 
   const handleConvert = async (id) => {
     if (!confirm('Convert this quotation to an invoice?')) return;
@@ -23,10 +24,6 @@ export default function Quotations() {
       refetch();
     } catch(e) { alert(e.message); }
     finally { setConverting(null); }
-  };
-
-  const handlePdf = (id) => {
-    window.open(`/api/quotations/${id}/pdf`, '_blank');
   };
 
   const columns = [
@@ -50,10 +47,12 @@ export default function Quotations() {
     {
       key: 'id', label: 'Actions',
       render: (id, row) => (
-        <div className="flex items-center gap-1">
-          <button onClick={() => handlePdf(id)} className="btn-ghost text-xs py-1 px-2">PDF</button>
+        <DocActions path={`/quotations/${id}/pdf`} filename={`${row.quotation_no}.pdf`}>
           {!['converted','rejected'].includes(row.status) && (
-            <Link to={`/quotations/${id}/edit`} className="btn-ghost text-xs py-1 px-2">Edit</Link>
+            <>
+              <div className="w-px h-4 bg-slate-200 mx-0.5" />
+              <Link to={`/quotations/${id}/edit`} className="btn-ghost text-xs py-1 px-2">Edit</Link>
+            </>
           )}
           {['accepted','sent','draft'].includes(row.status) && (
             <button
@@ -64,7 +63,7 @@ export default function Quotations() {
               <RotateCcw size={12}/> Convert
             </button>
           )}
-        </div>
+        </DocActions>
       )
     },
   ];

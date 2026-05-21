@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, Plus, Search } from 'lucide-react';
 import { usePaginated } from '../../hooks/useApi.js';
 import { useApi } from '../../hooks/useApi.js';
 import DataTable from '../../components/DataTable.jsx';
 import Badge from '../../components/Badge.jsx';
+import DocActions from '../../components/DocActions.jsx';
 
 const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 const STATUSES = ['', 'unpaid', 'partial', 'paid'];
@@ -11,14 +13,14 @@ const STATUSES = ['', 'unpaid', 'partial', 'paid'];
 export default function SuperInvoices() {
   const [franchiseId, setFranchiseId] = useState('');
   const [payStatus, setPayStatus]     = useState('');
+  const [search, setSearch]           = useState('');
 
   const { data: franchises } = useApi('/franchises/all');
   const { data, meta, loading, page, setPage } = usePaginated('/invoices', {
     ...(franchiseId ? { franchise_id: franchiseId } : {}),
     ...(payStatus   ? { payment_status: payStatus } : {}),
+    ...(search      ? { search }                    : {}),
   });
-
-  const handlePdf = (id) => window.open(`/api/invoices/${id}/pdf`, '_blank');
 
   const columns = [
     {
@@ -56,9 +58,16 @@ export default function SuperInvoices() {
     },
     { key: 'due_date', label: 'Due', render: v => v ? new Date(v).toLocaleDateString('en-IN') : '—' },
     {
-      key: 'id', label: '',
-      render: id => (
-        <button onClick={() => handlePdf(id)} className="btn-ghost text-xs py-1 px-2">PDF</button>
+      key: 'id', label: 'Actions',
+      render: (id, row) => (
+        <DocActions path={`/invoices/${id}/pdf`} filename={`${row.invoice_no}.pdf`}>
+          {row.payment_status !== 'paid' && (
+            <>
+              <div className="w-px h-4 bg-slate-200 mx-0.5" />
+              <Link to={`/super/invoices/${id}/edit`} className="btn-ghost text-xs py-1 px-2">Edit</Link>
+            </>
+          )}
+        </DocActions>
       ),
     },
   ];
@@ -70,13 +79,25 @@ export default function SuperInvoices() {
           <h2 className="page-title">All Invoices</h2>
           <p className="page-subtitle">{meta?.total ?? 0} invoices across all franchises</p>
         </div>
+        <Link to="/super/invoices/new" className="btn-primary">
+          <Plus size={16} /> New Invoice
+        </Link>
       </div>
 
       <div className="flex flex-wrap gap-3">
+        <div className="relative">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            className="input pl-9 w-56 text-sm"
+            placeholder="Search invoice / client…"
+            value={search}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
+          />
+        </div>
         <select
-          className="input w-56"
+          className="input w-52"
           value={franchiseId}
-          onChange={e => { setFranchiseId(e.target.value); }}
+          onChange={e => { setFranchiseId(e.target.value); setPage(1); }}
         >
           <option value="">All Franchises</option>
           {(franchises ?? []).map(f => (
@@ -86,7 +107,7 @@ export default function SuperInvoices() {
         <select
           className="input w-40"
           value={payStatus}
-          onChange={e => setPayStatus(e.target.value)}
+          onChange={e => { setPayStatus(e.target.value); setPage(1); }}
         >
           {STATUSES.map(s => (
             <option key={s} value={s}>{s ? s.charAt(0).toUpperCase() + s.slice(1) : 'All Status'}</option>

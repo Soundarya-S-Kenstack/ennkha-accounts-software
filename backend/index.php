@@ -20,6 +20,7 @@ require_once __DIR__ . '/core/Response.php';
 require_once __DIR__ . '/core/Router.php';
 require_once __DIR__ . '/core/Middleware.php';
 require_once __DIR__ . '/utils/CodeGenerator.php';
+require_once __DIR__ . '/utils/BillingCalculator.php';
 require_once __DIR__ . '/utils/PdfGenerator.php';
 require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/FranchiseController.php';
@@ -43,6 +44,7 @@ $router = new Router();
 // Auth
 $router->add('POST', '/auth/login',           [AuthController::class, 'login']);
 $router->add('GET',  '/auth/me',              [AuthController::class, 'me']);
+$router->add('PUT',  '/auth/me',              [AuthController::class, 'updateMe']);
 $router->add('POST', '/auth/change-password', [AuthController::class, 'changePassword']);
 
 // Franchises (super admin)
@@ -52,14 +54,16 @@ $router->add('POST', '/franchises',                      [FranchiseController::c
 $router->add('GET',  '/franchises/{id}',                 [FranchiseController::class, 'show']);
 $router->add('PUT',  '/franchises/{id}',                 [FranchiseController::class, 'update']);
 $router->add('POST', '/franchises/{id}/logo',            [FranchiseController::class, 'uploadLogo']);
+$router->add('DELETE','/franchises/{id}',                [FranchiseController::class, 'destroy']);
 $router->add('GET',  '/franchises/{id}/users',           [FranchiseController::class, 'users']);
 $router->add('POST', '/franchises/{id}/users',           [FranchiseController::class, 'createUser']);
 
 // Franchise user management (franchise-scoped)
-$router->add('GET',    '/users',       [UserController::class, 'index']);
-$router->add('POST',   '/users',       [UserController::class, 'store']);
-$router->add('PUT',    '/users/{id}',  [UserController::class, 'update']);
-$router->add('DELETE', '/users/{id}',  [UserController::class, 'destroy']);
+$router->add('GET',    '/users',            [UserController::class, 'index']);
+$router->add('POST',   '/users',            [UserController::class, 'store']);
+$router->add('POST',   '/users/me/avatar',  [UserController::class, 'uploadAvatar']);
+$router->add('PUT',    '/users/{id}',       [UserController::class, 'update']);
+$router->add('DELETE', '/users/{id}',       [UserController::class, 'destroy']);
 
 // Clients
 $router->add('GET',  '/clients',                         [ClientController::class, 'index']);
@@ -83,12 +87,6 @@ $router->add('GET',  '/invoices/{id}',                   [InvoiceController::cla
 $router->add('PUT',  '/invoices/{id}',                   [InvoiceController::class, 'update']);
 $router->add('POST', '/invoices/{id}/pay',               [InvoiceController::class, 'recordPayment']);
 $router->add('GET',  '/invoices/{id}/pdf',               [InvoiceController::class, 'pdf']);
-
-// User management (franchise-scoped)
-$router->add('GET',    '/users',       [UserController::class, 'index']);
-$router->add('POST',   '/users',       [UserController::class, 'store']);
-$router->add('PUT',    '/users/{id}',  [UserController::class, 'update']);
-$router->add('DELETE', '/users/{id}',  [UserController::class, 'destroy']);
 
 // Reports & Analytics
 $router->add('GET',  '/reports/summary',                 [ReportController::class, 'summary']);

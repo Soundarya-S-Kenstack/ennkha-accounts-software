@@ -94,8 +94,10 @@ class FranchiseController {
     }
 
     public static function show(string $id): void {
-        $user      = Middleware::requireAuth();
-        Middleware::requireSuperAdmin($user);
+        $user = Middleware::requireAuth();
+        if ($user['role'] !== 'super_admin' && (int)$user['franchise_id'] !== (int)$id) {
+            Response::error('Forbidden', 403);
+        }
         $franchise = self::findById((int) $id);
         if (!$franchise) Response::error('Franchise not found', 404);
 
@@ -117,8 +119,10 @@ class FranchiseController {
     }
 
     public static function update(string $id): void {
-        $user      = Middleware::requireAuth();
-        Middleware::requireSuperAdmin($user);
+        $user = Middleware::requireAuth();
+        if ($user['role'] !== 'super_admin' && (int)$user['franchise_id'] !== (int)$id) {
+            Response::error('Forbidden', 403);
+        }
         $franchise = self::findById((int) $id);
         if (!$franchise) Response::error('Franchise not found', 404);
 
@@ -143,7 +147,9 @@ class FranchiseController {
 
     public static function uploadLogo(string $id): void {
         $user = Middleware::requireAuth();
-        Middleware::requireSuperAdmin($user);
+        if ($user['role'] !== 'super_admin' && (int)$user['franchise_id'] !== (int)$id) {
+            Response::error('Forbidden', 403);
+        }
 
         if (empty($_FILES['logo'])) Response::error('No file uploaded', 422);
         $file = $_FILES['logo'];
@@ -194,6 +200,32 @@ class FranchiseController {
         $stmt = $db->prepare('INSERT INTO franchise_users (franchise_id, name, email, password_hash, role) VALUES (?,?,?,?,?)');
         $stmt->execute([(int)$franchiseId, $data['name'], $data['email'], $hash, $data['role']]);
         Response::success(['id' => (int)$db->lastInsertId()], 'User created', 201);
+    }
+
+    public static function destroy(string $id): void {
+        $user = Middleware::requireAuth();
+        Middleware::requireSuperAdmin($user);
+
+        $franchise = self::findById((int) $id);
+        if (!$franchise) Response::error('Franchise not found', 404);
+
+        $db = Database::getInstance();
+
+        $stmt = $db->prepare('SELECT COUNT(*) FROM clients WHERE franchise_id = ?');
+        $stmt->execute([(int)$id]);
+        if ((int)$stmt->fetchColumn() > 0) {
+            Response::error('Cannot delete: franchise still has clients. Remove clients first.', 409);
+        }
+
+        $stmt = $db->prepare('SELECT COUNT(*) FROM invoices WHERE franchise_id = ?');
+        $stmt->execute([(int)$id]);
+        if ((int)$stmt->fetchColumn() > 0) {
+            Response::error('Cannot delete: franchise has invoices on record.', 409);
+        }
+
+        $db->prepare('DELETE FROM franchise_users WHERE franchise_id = ?')->execute([(int)$id]);
+        $db->prepare('DELETE FROM franchises WHERE id = ?')->execute([(int)$id]);
+        Response::success(null, 'Franchise deleted');
     }
 
     private static function validate(array $d): array {

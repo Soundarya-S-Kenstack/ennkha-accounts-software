@@ -6,6 +6,7 @@ class QuotationController {
         $franchId = Middleware::scopedFranchiseId($user);
         $status   = Request::query('status', '');
         $clientId = (int) Request::query('client_id', 0);
+        $search   = trim(Request::query('search', ''));
         $page     = max(1, (int) Request::query('page', 1));
         $limit    = min(100, max(10, (int) Request::query('limit', 20)));
         $offset   = ($page - 1) * $limit;
@@ -24,9 +25,14 @@ class QuotationController {
             $where[]  = 'q.client_id = ?';
             $params[] = $clientId;
         }
+        if ($search) {
+            $where[]  = '(q.quotation_no LIKE ? OR c.name LIKE ? OR q.service_type LIKE ? OR CAST(q.service_items AS CHAR) LIKE ?)';
+            $s        = "%$search%";
+            $params   = [...$params, $s, $s, $s, $s];
+        }
         $ws = implode(' AND ', $where);
 
-        $countStmt = $db->prepare("SELECT COUNT(*) FROM quotations q WHERE $ws");
+        $countStmt = $db->prepare("SELECT COUNT(*) FROM quotations q JOIN clients c ON c.id = q.client_id WHERE $ws");
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
 
@@ -51,34 +57,35 @@ class QuotationController {
 
         if (!$franchId) Response::error('franchise_id required', 422);
         if (empty($data['client_id'])) Response::error('client_id required', 422);
-        if (empty($data['amount'])) Response::error('amount required', 422);
+        $items = BillingCalculator::sanitizeItems($data);
+        if (empty($items)) Response::error('At least one service item is required', 422);
+        $totals = BillingCalculator::totals($items, $data['discount_amount'] ?? 0);
 
         $stmt = $db->prepare('SELECT alpha_code FROM franchises WHERE id = ?');
         $stmt->execute([$franchId]);
         $fr = $stmt->fetch();
         if (!$fr) Response::error('Franchise not found', 404);
 
-        $amount     = (float)$data['amount'];
-        $taxPercent = (float)($data['tax_percent'] ?? 0);
-        $taxAmount  = ($amount * $taxPercent) / 100;
-        $total      = $amount + $taxAmount;
-
         $seq    = CodeGenerator::nextQuotationSeq($franchId);
         $qtNo   = CodeGenerator::quotationNo($fr['alpha_code'], $seq);
 
         $stmt = $db->prepare('INSERT INTO quotations
-            (franchise_id, client_id, quotation_no, service_type, description,
-             amount, tax_percent, total_amount, status, valid_until, created_by)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+            (franchise_id, client_id, quotation_no, service_type, description, terms_conditions,
+             service_items, amount, tax_percent, tax_amount, discount_amount, total_amount, status, valid_until, created_by)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
         $stmt->execute([
             $franchId,
             (int)$data['client_id'],
             $qtNo,
-            $data['service_type'] ?? null,
-            $data['description'] ?? null,
-            $amount,
-            $taxPercent,
-            $total,
+            BillingCalculator::serviceType($items),
+            BillingCalculator::description($items),
+            $data['terms_conditions'] ?? null,
+            BillingCalculator::encodeItems($items),
+            $totals['amount'],
+            $totals['tax_percent'],
+            $totals['tax_amount'],
+            $totals['discount_amount'],
+            $totals['total_amount'],
             $data['status'] ?? 'draft',
             $data['valid_until'] ?? null,
             $user['user_id'],
@@ -109,18 +116,23 @@ class QuotationController {
         $sets   = [];
         $params = [];
 
-        if (array_key_exists('service_type', $data))  { $sets[] = 'service_type = ?';  $params[] = $data['service_type']; }
-        if (array_key_exists('description', $data))   { $sets[] = 'description = ?';   $params[] = $data['description']; }
         if (array_key_exists('valid_until', $data))   { $sets[] = 'valid_until = ?';   $params[] = $data['valid_until']; }
         if (array_key_exists('status', $data))        { $sets[] = 'status = ?';        $params[] = $data['status']; }
+        if (array_key_exists('terms_conditions', $data)) { $sets[] = 'terms_conditions = ?'; $params[] = $data['terms_conditions']; }
 
-        if (array_key_exists('amount', $data) || array_key_exists('tax_percent', $data)) {
-            $amount     = array_key_exists('amount', $data) ? (float)$data['amount'] : (float)$qt['amount'];
-            $taxPercent = array_key_exists('tax_percent', $data) ? (float)$data['tax_percent'] : (float)$qt['tax_percent'];
-            $total      = $amount + ($amount * $taxPercent / 100);
-            $sets[]   = 'amount = ?';       $params[] = $amount;
-            $sets[]   = 'tax_percent = ?';  $params[] = $taxPercent;
-            $sets[]   = 'total_amount = ?'; $params[] = $total;
+        if (array_key_exists('service_items', $data) || array_key_exists('amount', $data) || array_key_exists('tax_percent', $data) || array_key_exists('discount_amount', $data)) {
+            $items = BillingCalculator::sanitizeItems($data, $qt);
+            if (empty($items)) Response::error('At least one service item is required', 422);
+            $totals = BillingCalculator::totals($items, $data['discount_amount'] ?? ($qt['discount_amount'] ?? 0));
+
+            $sets[] = 'service_type = ?';    $params[] = BillingCalculator::serviceType($items);
+            $sets[] = 'description = ?';     $params[] = BillingCalculator::description($items);
+            $sets[] = 'service_items = ?';   $params[] = BillingCalculator::encodeItems($items);
+            $sets[] = 'amount = ?';          $params[] = $totals['amount'];
+            $sets[] = 'tax_percent = ?';     $params[] = $totals['tax_percent'];
+            $sets[] = 'tax_amount = ?';      $params[] = $totals['tax_amount'];
+            $sets[] = 'discount_amount = ?'; $params[] = $totals['discount_amount'];
+            $sets[] = 'total_amount = ?';    $params[] = $totals['total_amount'];
         }
 
         if (empty($sets)) Response::error('No fields to update', 422);
@@ -152,9 +164,9 @@ class QuotationController {
         $dueDate = $data['due_date'] ?? date('Y-m-d', strtotime('+30 days'));
 
         $stmt = $db->prepare('INSERT INTO invoices
-            (franchise_id, client_id, quotation_id, invoice_no, service_type, description,
-             amount, tax_percent, tax_amount, total_amount, payment_status, due_date, created_by)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
+            (franchise_id, client_id, quotation_id, invoice_no, service_type, description, terms_conditions,
+             service_items, amount, tax_percent, tax_amount, discount_amount, total_amount, payment_status, due_date, created_by)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
         $stmt->execute([
             $qt['franchise_id'],
             $qt['client_id'],
@@ -162,9 +174,12 @@ class QuotationController {
             $invNo,
             $qt['service_type'],
             $qt['description'],
+            $qt['terms_conditions'] ?? null,
+            BillingCalculator::encodeItems(BillingCalculator::decodeItems($qt)),
             $qt['amount'],
             $qt['tax_percent'],
-            ($qt['amount'] * $qt['tax_percent'] / 100),
+            $qt['tax_amount'] ?? ($qt['amount'] * $qt['tax_percent'] / 100),
+            $qt['discount_amount'] ?? 0,
             $qt['total_amount'],
             'unpaid',
             $dueDate,
@@ -215,6 +230,10 @@ class QuotationController {
             JOIN franchises f ON f.id = q.franchise_id
             WHERE q.id = ?');
         $stmt->execute([$id]);
-        return $stmt->fetch() ?: null;
+        $row = $stmt->fetch() ?: null;
+        if ($row) {
+            $row['service_items'] = BillingCalculator::decodeItems($row);
+        }
+        return $row;
     }
 }

@@ -6,6 +6,7 @@ import { api } from '../../api/client.js';
 import DataTable from '../../components/DataTable.jsx';
 import Badge from '../../components/Badge.jsx';
 import Modal from '../../components/Modal.jsx';
+import DocActions from '../../components/DocActions.jsx';
 
 const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
 const PAYMENT_STATUSES = ['','unpaid','partial','paid'];
@@ -63,9 +64,7 @@ function PaymentModal({ invoice, onClose, onSave }) {
 export default function Invoices() {
   const [payStatus, setPayStatus] = useState('');
   const [payModal, setPayModal]   = useState(null);
-  const { data, meta, loading, page, setPage, refetch } = usePaginated('/invoices', { payment_status: payStatus });
-
-  const handlePdf = (id) => window.open(`/api/invoices/${id}/pdf`, '_blank');
+  const { data, meta, loading, setPage, refetch } = usePaginated('/invoices', { payment_status: payStatus });
 
   const columns = [
     {
@@ -98,15 +97,15 @@ export default function Invoices() {
     {
       key: 'id', label: 'Actions',
       render: (id, row) => (
-        <div className="flex items-center gap-1">
-          <button onClick={() => handlePdf(id)} className="btn-ghost text-xs py-1 px-2">PDF</button>
+        <DocActions path={`/invoices/${id}/pdf`} filename={`${row.invoice_no}.pdf`}>
           {row.payment_status !== 'paid' && (
             <>
+              <div className="w-px h-4 bg-slate-200 mx-0.5" />
               <Link to={`/invoices/${id}/edit`} className="btn-ghost text-xs py-1 px-2">Edit</Link>
               <button onClick={() => setPayModal(row)} className="btn-ghost text-xs py-1 px-2 text-emerald-600 hover:bg-emerald-50">Pay</button>
             </>
           )}
-        </div>
+        </DocActions>
       )
     },
   ];

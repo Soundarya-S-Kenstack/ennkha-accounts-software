@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import Avatar from './Avatar.jsx';
 import {
   LayoutDashboard, Building2, Users, FileText, Receipt,
   BarChart3, Settings, LogOut, ChevronRight, Shield
@@ -12,6 +13,7 @@ const superAdminNav = [
   { to: '/super/invoices', icon: Receipt, label: 'Invoices' },
   { to: '/super/reports', icon: BarChart3, label: 'Reports' },
   { to: '/super/users', icon: Users, label: 'User Management' },
+  { to: '/super/settings', icon: Settings, label: 'Settings' },
 ];
 
 const franchiseNav = [
@@ -85,11 +87,7 @@ export default function Sidebar() {
       {/* User footer */}
       <div className="p-4 border-t border-outline">
         <div className="flex items-center gap-3 mb-3">
-          <div className="w-9 h-9 bg-primary-100 rounded-full flex items-center justify-center shrink-0">
-            <span className="text-primary font-semibold text-sm">
-              {user?.name?.[0]?.toUpperCase() || 'U'}
-            </span>
-          </div>
+          <Avatar user={user} size={36} />
           <div className="min-w-0">
             <div className="text-sm font-semibold text-secondary truncate">{user?.name}</div>
             <div className="text-xs text-slate-500 truncate">{user?.franchise_name || 'EnnKha'}</div>
