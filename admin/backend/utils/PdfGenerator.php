@@ -2,14 +2,14 @@
 class PdfGenerator
 {
 
-  private static function logoDataUri(?string $coLogo): string
+  private static function uploadImageDataUri(?string $fileUrl, array $fallbackFolders = []): string
   {
-    if (!$coLogo)
+    if (!$fileUrl)
       return '';
 
-    $logoPath = parse_url(trim($coLogo), PHP_URL_PATH) ?: trim($coLogo);
-    $logoPath = str_replace('\\', '/', $logoPath);
-    $rel = ltrim($logoPath, '/');
+    $rawPath = parse_url(trim($fileUrl), PHP_URL_PATH) ?: trim($fileUrl);
+    $rawPath = str_replace('\\', '/', $rawPath);
+    $rel = ltrim($rawPath, '/');
 
     // Most robust path extraction: keep everything after the last "uploads/" marker.
     $uploadsPos = strripos($rel, 'uploads/');
@@ -33,17 +33,31 @@ class PdfGenerator
     $path = UPLOAD_PATH . ltrim($rel, '/');
     $path = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
     if (!file_exists($path) || !is_readable($path)) {
-      // Fallback for legacy/odd URLs: try file basename inside uploads/logos.
-      $name = basename($logoPath);
+      // Fallback for legacy/odd URLs: try file basename in configured upload folders.
+      $name = basename($rawPath);
       if ($name === '' || $name === '.' || $name === '..')
         return '';
-      $path = UPLOAD_PATH . 'logos/' . $name;
-      $path = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
-      if (!file_exists($path) || !is_readable($path))
-        return '';
+      foreach ($fallbackFolders as $folder) {
+        $path = UPLOAD_PATH . trim($folder, '/\\') . '/' . $name;
+        $path = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
+        if (file_exists($path) && is_readable($path)) {
+          break;
+        }
+      }
+      if (!file_exists($path) || !is_readable($path)) return '';
     }
     $mime = mime_content_type($path) ?: 'image/jpeg';
     return 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($path));
+  }
+
+  private static function logoDataUri(?string $coLogo): string
+  {
+    return self::uploadImageDataUri($coLogo, ['logos']);
+  }
+
+  private static function sealDataUri(?string $sealUrl): string
+  {
+    return self::uploadImageDataUri($sealUrl, ['seals', 'logos']);
   }
 
   private static function tcpdfPath(): string
@@ -104,6 +118,7 @@ class PdfGenerator
       'tagline' => self::firstValue($fr, ['tagline', 'branding_tagline']) ?: 'Accounting to Audit - Professionally at your service',
       'signatory' => self::firstValue($fr, ['authorised_signatory', 'authorized_signatory', 'contact_person']),
       'designation' => self::firstValue($fr, ['signatory_designation', 'designation']) ?: 'Authorised Signatory',
+      'signed_seal' => self::firstValue($fr, ['signed_seal', 'seal_url']),
     ];
   }
 
@@ -121,6 +136,18 @@ class PdfGenerator
       $style = str_replace(';', '; ', $style);
     $tag = $tcpdf ? 'span' : 'div';
     return '<' . $tag . ' style="' . $style . '">' . self::e($profile['initials']) . '</' . $tag . '>';
+  }
+
+  private static function signatureSealHtml(array $profile, bool $tcpdf = false): string
+  {
+    $sealUri = self::sealDataUri($profile['signed_seal'] ?? '');
+    if (!$sealUri) return '';
+
+    if ($tcpdf) {
+      return '<img src="' . $sealUri . '" width="90" height="45"><br/>';
+    }
+
+    return '<div style="margin-bottom:8px;"><img src="' . $sealUri . '" style="max-height:60px; max-width:120px; display:inline-block;"></div>';
   }
 
   private static function contactLineHtml(array $profile, bool $tcpdf = false): string
@@ -426,6 +453,7 @@ class PdfGenerator
     $bankRows = self::bankRowsHtml($fr);
     $termsContent = trim((string) ($inv['terms_conditions'] ?? ''));
     $termsHtml = $termsContent !== '' ? '<div style="margin-top:10px; font-size:9.5px; border-top:1px dashed #ddd; padding-top:6px;"><strong>Terms & Conditions:</strong><br>' . self::formatTermsHtml($termsContent) . '</div>' : '';
+    $signatureSealHtml = self::signatureSealHtml($profile);
 
     return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <title>Invoice ' . htmlspecialchars($inv['invoice_no']) . '</title>
@@ -513,7 +541,8 @@ class PdfGenerator
       ' . $termsHtml . '
     </td>
     <td style="width:40%; vertical-align:top; text-align:right; padding-top:15px;">
-      <div style="font-weight:bold; margin-bottom:50px; padding-right:10px;">For ' . self::e($profile['name']) . '</div>
+      <div style="font-weight:bold; margin-bottom:10px; padding-right:10px;">For ' . self::e($profile['name']) . '</div>
+      ' . $signatureSealHtml . '
       <div style="font-weight:bold; padding-right:10px;">' . ($profile['signatory'] !== '' ? '(' . self::e($profile['signatory']) . ')' : '') . '</div>
       <div style="padding-right:10px; font-size:11px; margin-top:2px;">' . self::e($profile['designation']) . '</div>
     </td>
@@ -609,6 +638,7 @@ class PdfGenerator
     $bankRows = self::bankRowsHtml($fr);
     $termsContent = trim((string) ($qt['terms_conditions'] ?? ''));
     $termsHtml = $termsContent !== '' ? '<div style="margin-top:10px; font-size:9.5px; border-top:1px dashed #ddd; padding-top:6px;"><strong>Terms & Conditions:</strong><br>' . self::formatTermsHtml($termsContent) . '</div>' : '';
+    $signatureSealHtml = self::signatureSealHtml($profile);
 
     return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <title>Quotation ' . htmlspecialchars($qt['quotation_no']) . '</title>
@@ -696,7 +726,8 @@ class PdfGenerator
       ' . $termsHtml . '
     </td>
     <td style="width:40%; vertical-align:top; text-align:right; padding-top:15px;">
-      <div style="font-weight:bold; margin-bottom:50px; padding-right:10px;">For ' . self::e($profile['name']) . '</div>
+      <div style="font-weight:bold; margin-bottom:10px; padding-right:10px;">For ' . self::e($profile['name']) . '</div>
+      ' . $signatureSealHtml . '
       <div style="font-weight:bold; padding-right:10px;">' . ($profile['signatory'] !== '' ? '(' . self::e($profile['signatory']) . ')' : '') . '</div>
       <div style="padding-right:10px; font-size:11px; margin-top:2px;">' . self::e($profile['designation']) . '</div>
     </td>
@@ -903,6 +934,7 @@ class PdfGenerator
     $bankRows = self::bankRowsHtml($fr, true);
     $termsContent = trim((string) ($inv['terms_conditions'] ?? ''));
     $termsHtml = $termsContent !== '' ? '<table width="100%"><tr><td style="font-size:8px; line-height:1.2; border-top:1px dashed #dddddd; padding-top:4px;"><b>Terms & Conditions:</b><br/>' . self::formatTermsHtml($termsContent) . '</td></tr></table>' : '';
+    $signatureSealHtml = self::signatureSealHtml($profile, true);
 
     $bottomHtml = '<style>' . self::tcpdfCss() . '</style>'
       . '<table width="100%" cellspacing="0" cellpadding="0">'
@@ -915,7 +947,8 @@ class PdfGenerator
       . '      ' . $termsHtml
       . '    </td>'
       . '    <td width="40%" valign="top" align="right" style="line-height:1.3;">'
-      . '      <span style="font-weight:bold; font-size:9.5px;">For ' . self::e($profile['name']) . '</span><br/><br/><br/><br/>'
+      . '      <span style="font-weight:bold; font-size:9.5px;">For ' . self::e($profile['name']) . '</span><br/>'
+      . $signatureSealHtml
       . '      <span style="font-weight:bold; font-size:9.5px;">' . ($profile['signatory'] !== '' ? '(' . self::e($profile['signatory']) . ')' : '') . ' &nbsp;</span><br/>'
       . '      <span style="font-size:8.5px;">' . self::e($profile['designation']) . ' &nbsp;</span>'
       . '    </td>'
@@ -1073,6 +1106,7 @@ class PdfGenerator
     $bankRows = self::bankRowsHtml($fr, true);
     $termsContent = trim((string) ($qt['terms_conditions'] ?? ''));
     $termsHtml = $termsContent !== '' ? '<table width="100%"><tr><td style="font-size:8px; line-height:1.2; border-top:1px dashed #dddddd; padding-top:4px;"><b>Terms & Conditions:</b><br/>' . self::formatTermsHtml($termsContent) . '</td></tr></table>' : '';
+    $signatureSealHtml = self::signatureSealHtml($profile, true);
 
     $bottomHtml = '<style>' . self::tcpdfCss() . '</style>'
       . '<table width="100%" cellspacing="0" cellpadding="0">'
@@ -1085,7 +1119,8 @@ class PdfGenerator
       . '      ' . $termsHtml
       . '    </td>'
       . '    <td width="40%" valign="top" align="right" style="line-height:1.3;">'
-      . '      <span style="font-weight:bold; font-size:9.5px;">For ' . self::e($profile['name']) . '</span><br/><br/><br/><br/>'
+      . '      <span style="font-weight:bold; font-size:9.5px;">For ' . self::e($profile['name']) . '</span><br/>'
+      . $signatureSealHtml
       . '      <span style="font-weight:bold; font-size:9.5px;">' . ($profile['signatory'] !== '' ? '(' . self::e($profile['signatory']) . ')' : '') . ' &nbsp;</span><br/>'
       . '      <span style="font-size:8.5px;">' . self::e($profile['designation']) . ' &nbsp;</span>'
       . '    </td>'

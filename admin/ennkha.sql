@@ -13,6 +13,7 @@ CREATE TABLE franchises (
   franchise_no     VARCHAR(3)    NOT NULL,
   co_name          VARCHAR(100)  NOT NULL,
   co_logo          VARCHAR(255)      NULL,
+  signed_seal      VARCHAR(255)      NULL,
   gstin            VARCHAR(15)       NULL,
   email_preferred  VARCHAR(100)      NULL,
   address          TEXT              NULL,

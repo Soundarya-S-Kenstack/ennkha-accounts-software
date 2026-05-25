@@ -206,16 +206,6 @@ class QuotationController {
         $fStmt  = $db->prepare('SELECT * FROM franchises WHERE id = ?');
         $fStmt->execute([$qt['franchise_id']]);
         $fr = $fStmt->fetch();
-        if ($fr && empty($fr['co_logo'])) {
-            $logoStmt = $db->prepare("SELECT avatar_url FROM franchise_users
-                WHERE franchise_id = ? AND avatar_url IS NOT NULL AND avatar_url != ''
-                ORDER BY (role = 'franchise_admin') DESC, id ASC LIMIT 1");
-            $logoStmt->execute([$qt['franchise_id']]);
-            $avatar = $logoStmt->fetchColumn();
-            if ($avatar) {
-                $fr['logo_url'] = $avatar;
-            }
-        }
 
         $cStmt  = $db->prepare('SELECT * FROM clients WHERE id = ?');
         $cStmt->execute([$qt['client_id']]);

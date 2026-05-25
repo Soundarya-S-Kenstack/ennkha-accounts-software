@@ -85,36 +85,6 @@ class UserController {
         Response::success(null, 'User removed');
     }
 
-    public static function uploadAvatar(): void {
-        $user = Middleware::requireAuth();
-
-        if (empty($_FILES['avatar'])) Response::error('No file uploaded', 422);
-        $file    = $_FILES['avatar'];
-        $allowed = ['image/jpeg', 'image/png', 'image/webp'];
-        $finfo   = finfo_open(FILEINFO_MIME_TYPE);
-        $mime    = finfo_file($finfo, $file['tmp_name']);
-        finfo_close($finfo);
-
-        if (!in_array($mime, $allowed)) Response::error('Invalid file type (jpeg/png/webp only)', 422);
-        if ($file['size'] > 1024 * 1024)  Response::error('File too large (max 1 MB)', 422);
-
-        $dir = UPLOAD_PATH . 'avatars/';
-        if (!is_dir($dir)) mkdir($dir, 0755, true);
-
-        $ext      = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        $filename = 'avatar_' . $user['user_id'] . '_' . time() . '.' . $ext;
-        if (!move_uploaded_file($file['tmp_name'], $dir . $filename)) {
-            Response::error('Upload failed', 500);
-        }
-
-        $avatarUrl = UPLOAD_URL_PREFIX . 'avatars/' . $filename;
-        $db = Database::getInstance();
-        $db->prepare('UPDATE franchise_users SET avatar_url = ? WHERE id = ?')
-           ->execute([$avatarUrl, $user['user_id']]);
-
-        Response::success(['avatar_url' => $avatarUrl], 'Avatar updated');
-    }
-
     private static function resolveScope(array $user): int {
         if ($user['role'] === 'super_admin') {
             $fid = (int) Request::query('franchise_id', 0);

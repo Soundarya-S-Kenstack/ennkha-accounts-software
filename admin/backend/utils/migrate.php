@@ -8,6 +8,7 @@ try {
     $columns = [
         'address' => "ALTER TABLE franchises ADD COLUMN address TEXT NULL",
         'gstin' => "ALTER TABLE franchises ADD COLUMN gstin VARCHAR(15) NULL AFTER co_logo",
+        'signed_seal' => "ALTER TABLE franchises ADD COLUMN signed_seal VARCHAR(255) NULL AFTER co_logo",
         'brand_color' => "ALTER TABLE franchises ADD COLUMN brand_color VARCHAR(7) NULL",
         'tagline' => "ALTER TABLE franchises ADD COLUMN tagline VARCHAR(180) NULL",
         'authorized_signatory' => "ALTER TABLE franchises ADD COLUMN authorized_signatory VARCHAR(100) NULL",

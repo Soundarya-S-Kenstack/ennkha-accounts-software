@@ -14,7 +14,7 @@ function resolveLogoUrl(url) {
 function FranchiseLogo({ user, size = 34 }) {
   const [broken, setBroken] = useState(false);
   const code = (user?.alpha_code || user?.name || 'U').toUpperCase().slice(0, 2);
-  const logoSrc = resolveLogoUrl(user?.franchise_logo || user?.avatar_url);
+  const logoSrc = resolveLogoUrl(user?.franchise_logo);
 
   if (logoSrc && !broken) {
     return (

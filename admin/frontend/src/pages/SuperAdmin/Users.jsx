@@ -109,7 +109,12 @@ export default function Users() {
 
       return Promise.all(fList.map(f =>
         api.get(`/franchises/${f.id}/users`).then(res =>
-          (res.data ?? []).map(u => ({ ...u, franchise_name: f.co_name, franchise_id: f.id }))
+          (res.data ?? []).map(u => ({
+            ...u,
+            franchise_name: f.co_name,
+            franchise_id: f.id,
+            franchise_logo: f.co_logo || '',
+          }))
         ).catch(() => [])
       )).then(results => {
         setFranchiseMap(map);

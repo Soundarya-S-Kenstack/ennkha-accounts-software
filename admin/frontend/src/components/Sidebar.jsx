@@ -132,7 +132,7 @@ export default function Sidebar({ onClose }) {
   const navigate = useNavigate();
   const navItems = isSuperAdmin ? superAdminNav : franchiseNav;
   const [brandBroken, setBrandBroken] = useState(false);
-  const brandLogo = resolveLogoUrl(user?.franchise_logo || user?.avatar_url);
+  const brandLogo = resolveLogoUrl(user?.franchise_logo);
 
   const handleLogout = () => {
     logout();

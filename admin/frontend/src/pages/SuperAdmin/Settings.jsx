@@ -1,28 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Lock, Mail, Save, ShieldCheck, UserRound } from 'lucide-react';
-import { api, BASE_URL } from '../../api/client.js';
+import { Lock, Mail, Save, ShieldCheck, UserRound } from 'lucide-react';
+import { api } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
 
-async function uploadAvatar(file) {
-  const token = localStorage.getItem('ennkha_token');
-  const formData = new FormData();
-  formData.append('avatar', file);
-
-  const response = await fetch(`${BASE_URL}/users/me/avatar`, {
-    method: 'POST',
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    body: formData,
-  });
-  const payload = await response.json();
-  if (!response.ok) throw new Error(payload.error || 'Avatar upload failed');
-  return payload.data;
-}
-
 export default function SuperAdminSettings() {
   const { user, updateUser } = useAuth();
-  const fileRef = useRef(null);
+  const logoRef = useRef(null);
 
   const [form, setForm] = useState({ name: user?.name || '', email: user?.email || '' });
   const [passwords, setPasswords] = useState({
@@ -33,7 +18,8 @@ export default function SuperAdminSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [passwordSaving, setPasswordSaving] = useState(false);
-  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [logoUrl, setLogoUrl] = useState('');
   const [message, setMessage] = useState('');
   const [passwordMessage, setPasswordMessage] = useState('');
   const [error, setError] = useState('');
@@ -55,8 +41,9 @@ export default function SuperAdminSettings() {
           franchise_id: profile.franchise_id,
           franchise_name: profile.co_name,
           alpha_code: profile.alpha_code,
-          avatar_url: profile.avatar_url,
+          franchise_logo: profile.franchise_logo || profile.co_logo || null,
         });
+        setLogoUrl(profile.franchise_logo || profile.co_logo || '');
       })
       .catch(err => setError(err.message))
       .finally(() => setLoading(false));
@@ -87,22 +74,33 @@ export default function SuperAdminSettings() {
     }
   };
 
-  const handleAvatarChange = async (event) => {
+  const handleLogoChange = async event => {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    setAvatarUploading(true);
+    setLogoUploading(true);
     setMessage('');
     setError('');
 
     try {
-      const result = await uploadAvatar(file);
-      updateUser({ avatar_url: result.avatar_url });
-      setMessage('Profile photo updated.');
+      const token = localStorage.getItem('ennkha_token');
+      const formData = new FormData();
+      formData.append('logo', file);
+      const response = await fetch(`/api/franchises/${user.franchise_id}/logo`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: formData,
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Logo upload failed');
+      const nextLogo = payload?.data?.logo_url || '';
+      setLogoUrl(nextLogo);
+      updateUser({ franchise_logo: nextLogo });
+      setMessage('Logo updated.');
     } catch (err) {
       setError(err.message);
     } finally {
-      setAvatarUploading(false);
+      setLogoUploading(false);
       event.target.value = '';
     }
   };
@@ -150,22 +148,22 @@ export default function SuperAdminSettings() {
       <div className="card">
         <div className="flex flex-wrap items-center gap-5">
           <div className="relative shrink-0">
-            <Avatar user={user} size={80} />
+            <Avatar user={{ ...user, franchise_logo: logoUrl || user?.franchise_logo }} size={80} />
             <button
               type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={avatarUploading}
+              onClick={() => logoRef.current?.click()}
+              disabled={logoUploading}
               className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-white shadow-md transition-colors hover:bg-primary-700 disabled:opacity-50"
-              title="Change profile photo"
+              title="Change logo"
             >
-              <Camera size={13} />
+              <ShieldCheck size={13} />
             </button>
             <input
-              ref={fileRef}
+              ref={logoRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png,image/webp,image/svg+xml"
               className="hidden"
-              onChange={handleAvatarChange}
+              onChange={handleLogoChange}
             />
           </div>
           <div className="min-w-0 flex-1">
@@ -178,7 +176,7 @@ export default function SuperAdminSettings() {
             </div>
             <p className="mt-1 text-sm text-slate-500">{user?.email}</p>
             <p className="mt-1 text-xs text-slate-400">Full platform access</p>
-            {avatarUploading && <p className="mt-2 text-xs font-medium text-primary">Uploading photo...</p>}
+            {logoUploading && <p className="mt-2 text-xs font-medium text-primary">Uploading logo...</p>}
           </div>
         </div>
       </div>

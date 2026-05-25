@@ -5,7 +5,7 @@ const AuthContext = createContext(null);
 
 function normalizeUser(profile) {
   if (!profile) return null;
-  const franchiseLogo = profile.franchise_logo || profile.co_logo || profile.avatar_url || null;
+  const franchiseLogo = profile.franchise_logo || profile.co_logo || null;
   return {
     ...profile,
     franchise_name: profile.franchise_name || profile.co_name || '',

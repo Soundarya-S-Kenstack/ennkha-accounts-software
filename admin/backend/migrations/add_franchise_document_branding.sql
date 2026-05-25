@@ -3,6 +3,7 @@
 -- and quotations will use these values when they are populated.
 
 ALTER TABLE franchises
+  ADD COLUMN signed_seal VARCHAR(255) NULL AFTER co_logo,
   ADD COLUMN gstin VARCHAR(15) NULL AFTER co_logo,
   ADD COLUMN brand_color VARCHAR(7) NULL,
   ADD COLUMN tagline VARCHAR(180) NULL,

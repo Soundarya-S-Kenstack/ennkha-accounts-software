@@ -14,8 +14,8 @@ class AuthController {
         return UPLOAD_URL_PREFIX . $tail;
     }
 
-    private static function brandingLogo(?string $companyLogo, ?string $avatarUrl = null): ?string {
-        return self::normalizeUploadUrl($companyLogo) ?? self::normalizeUploadUrl($avatarUrl);
+    private static function brandingLogo(?string $companyLogo): ?string {
+        return self::normalizeUploadUrl($companyLogo);
     }
 
     public static function login(): void {
@@ -55,8 +55,7 @@ class AuthController {
                 'franchise_id'    => $user['franchise_id'],
                 'franchise_name'  => $user['co_name'],
                 'alpha_code'      => $user['alpha_code'],
-                'franchise_logo'  => self::brandingLogo($user['co_logo'] ?? null, $user['avatar_url'] ?? null),
-                'avatar_url'      => $user['avatar_url'] ?? null,
+                'franchise_logo'  => self::brandingLogo($user['co_logo'] ?? null),
             ],
         ], 'Login successful');
     }
@@ -64,12 +63,12 @@ class AuthController {
     public static function me(): void {
         $user = Middleware::requireAuth();
         $db   = Database::getInstance();
-        $stmt = $db->prepare('SELECT fu.id, fu.name, fu.email, fu.role, fu.franchise_id, fu.avatar_url, fu.created_at, f.co_name, f.franchise_code, f.alpha_code, f.co_logo FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.id = ?');
+        $stmt = $db->prepare('SELECT fu.id, fu.name, fu.email, fu.role, fu.franchise_id, fu.created_at, f.co_name, f.franchise_code, f.alpha_code, f.co_logo FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.id = ?');
         $stmt->execute([$user['user_id']]);
         $data = $stmt->fetch();
         if (!$data) Response::error('User not found', 404);
         $data['co_logo'] = self::normalizeUploadUrl($data['co_logo'] ?? null);
-        $data['franchise_logo'] = self::brandingLogo($data['co_logo'] ?? null, $data['avatar_url'] ?? null);
+        $data['franchise_logo'] = self::brandingLogo($data['co_logo'] ?? null);
         Response::success($data);
     }
 
@@ -97,7 +96,7 @@ class AuthController {
         $db->prepare('UPDATE franchise_users SET name = ?, email = ? WHERE id = ?')
            ->execute([$name, $email, $user['user_id']]);
 
-        $stmt = $db->prepare('SELECT fu.id, fu.name, fu.email, fu.role, fu.franchise_id, fu.avatar_url, fu.created_at, f.co_name, f.franchise_code, f.alpha_code, f.co_logo FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.id = ?');
+        $stmt = $db->prepare('SELECT fu.id, fu.name, fu.email, fu.role, fu.franchise_id, fu.created_at, f.co_name, f.franchise_code, f.alpha_code, f.co_logo FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.id = ?');
         $stmt->execute([$user['user_id']]);
         $profile = $stmt->fetch();
         if (!$profile) Response::error('User not found', 404);
@@ -110,8 +109,7 @@ class AuthController {
             'franchise_id'   => $profile['franchise_id'],
             'franchise_name' => $profile['co_name'],
             'alpha_code'     => $profile['alpha_code'],
-            'franchise_logo' => self::brandingLogo($profile['co_logo'] ?? null, $profile['avatar_url'] ?? null),
-            'avatar_url'     => $profile['avatar_url'] ?? null,
+            'franchise_logo' => self::brandingLogo($profile['co_logo'] ?? null),
         ], 'Profile updated');
     }
 

@@ -52,6 +52,9 @@ class FranchiseController {
             if (array_key_exists('co_logo', $row)) {
                 $row['co_logo'] = self::normalizeUploadUrl($row['co_logo'] ?? null);
             }
+            if (array_key_exists('signed_seal', $row)) {
+                $row['signed_seal'] = self::normalizeUploadUrl($row['signed_seal'] ?? null);
+            }
         }
 
         Response::paginated($rows, $total, $page, $limit);
@@ -60,8 +63,12 @@ class FranchiseController {
     public static function all(): void {
         $user = Middleware::requireAuth();
         $db   = Database::getInstance();
-        $stmt = $db->query("SELECT id, co_name, franchise_code, alpha_code, franchise_no, status FROM franchises WHERE status = 'active' ORDER BY co_name");
-        Response::success($stmt->fetchAll());
+        $stmt = $db->query("SELECT id, co_name, co_logo, franchise_code, alpha_code, franchise_no, status FROM franchises WHERE status = 'active' ORDER BY co_name");
+        $rows = $stmt->fetchAll();
+        foreach ($rows as &$row) {
+            $row['co_logo'] = self::normalizeUploadUrl($row['co_logo'] ?? null);
+        }
+        Response::success($rows);
     }
 
     public static function store(): void {
@@ -199,6 +206,37 @@ class FranchiseController {
         Response::success(['logo_url' => UPLOAD_URL_PREFIX . 'logos/' . $filename], 'Logo uploaded');
     }
 
+    public static function uploadSeal(string $id): void {
+        $user = Middleware::requireAuth();
+        if ($user['role'] !== 'super_admin' && (int)$user['franchise_id'] !== (int)$id) {
+            Response::error('Forbidden', 403);
+        }
+
+        if (empty($_FILES['seal'])) Response::error('No file uploaded', 422);
+        $file = $_FILES['seal'];
+        $allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'];
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime  = finfo_file($finfo, $file['tmp_name']);
+        finfo_close($finfo);
+
+        if (!in_array($mime, $allowed)) Response::error('Invalid file type', 422);
+        if ($file['size'] > 2 * 1024 * 1024) Response::error('File too large (max 2MB)', 422);
+
+        $dir = UPLOAD_PATH . 'seals/';
+        if (!is_dir($dir)) mkdir($dir, 0755, true);
+
+        $ext      = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        $filename = 'seal_' . (int)$id . '_' . time() . '.' . $ext;
+        $dest     = $dir . $filename;
+
+        if (!move_uploaded_file($file['tmp_name'], $dest)) Response::error('Upload failed', 500);
+
+        $sealUrl = UPLOAD_URL_PREFIX . 'seals/' . $filename;
+        $db = Database::getInstance();
+        $db->prepare('UPDATE franchises SET signed_seal = ? WHERE id = ?')->execute([$sealUrl, (int)$id]);
+        Response::success(['seal_url' => $sealUrl], 'Signed seal uploaded');
+    }
+
     public static function users(string $id): void {
         $user = Middleware::requireAuth();
         Middleware::requireSuperAdmin($user);
@@ -272,6 +310,7 @@ class FranchiseController {
         $row = $stmt->fetch() ?: null;
         if ($row) {
             $row['co_logo'] = self::normalizeUploadUrl($row['co_logo'] ?? null);
+            $row['signed_seal'] = self::normalizeUploadUrl($row['signed_seal'] ?? null);
         }
         return $row;
     }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Users, Receipt, TrendingUp, Plus, Edit3, Save, X, ImagePlus } from 'lucide-react';
+import { ArrowLeft, Users, Receipt, TrendingUp, Plus, Edit3, Save, X, ImagePlus, Stamp } from 'lucide-react';
 import { api } from '../../api/client.js';
 import StatCard from '../../components/StatCard.jsx';
 import Badge from '../../components/Badge.jsx';
@@ -72,6 +72,7 @@ function AddUserModal({ franchiseId, onSave, onClose }) {
 export default function FranchiseDetail() {
   const { id } = useParams();
   const logoRef = useRef(null);
+  const sealRef = useRef(null);
   const [franchise, setFranchise]         = useState(null);
   const [users, setUsers]                 = useState([]);
   const [loading, setLoading]             = useState(true);
@@ -80,7 +81,9 @@ export default function FranchiseDetail() {
   const [saving, setSaving]               = useState(false);
   const [userModal, setUserModal]         = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
+  const [sealUploading, setSealUploading] = useState(false);
   const [logoError, setLogoError]         = useState('');
+  const [sealError, setSealError]         = useState('');
 
   const load = () => {
     Promise.all([
@@ -123,6 +126,26 @@ export default function FranchiseDetail() {
     finally { setLogoUploading(false); e.target.value = ''; }
   };
 
+  const handleSealChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSealUploading(true); setSealError('');
+    try {
+      const token = localStorage.getItem('ennkha_token');
+      const fd = new FormData();
+      fd.append('seal', file);
+      const res = await fetch(`/api/franchises/${id}/seal`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      setFranchise(prev => ({ ...prev, signed_seal: data.data.seal_url }));
+    } catch (err) { setSealError(err.message); }
+    finally { setSealUploading(false); e.target.value = ''; }
+  };
+
   if (loading) return <LoadingSpinner text="Loading franchise…" />;
   if (!franchise) return <div className="text-center py-12 text-slate-500">Franchise not found</div>;
 
@@ -148,11 +171,26 @@ export default function FranchiseDetail() {
             <input ref={logoRef} type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="hidden" onChange={handleLogoChange} />
           </div>
 
+          <div className="relative shrink-0">
+            <LogoBadge logoUrl={franchise.signed_seal} alphaCode={franchise.alpha_code} size={52} />
+            <button
+              onClick={() => sealRef.current?.click()}
+              disabled={sealUploading}
+              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors"
+              title="Upload signed seal"
+            >
+              <Stamp size={10} />
+            </button>
+            <input ref={sealRef} type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="hidden" onChange={handleSealChange} />
+          </div>
+
           <div className="min-w-0">
             <h2 className="page-title truncate">{franchise.co_name}</h2>
             <p className="text-sm text-slate-500 font-mono">{franchise.franchise_code}</p>
             {logoUploading && <p className="text-xs text-primary">Uploading logo…</p>}
             {logoError    && <p className="text-xs text-error">{logoError}</p>}
+            {sealUploading && <p className="text-xs text-primary">Uploading seal...</p>}
+            {sealError    && <p className="text-xs text-error">{sealError}</p>}
           </div>
         </div>
 

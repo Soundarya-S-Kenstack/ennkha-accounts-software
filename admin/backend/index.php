@@ -54,6 +54,7 @@ $router->add('POST', '/franchises',                      [FranchiseController::c
 $router->add('GET',  '/franchises/{id}',                 [FranchiseController::class, 'show']);
 $router->add('PUT',  '/franchises/{id}',                 [FranchiseController::class, 'update']);
 $router->add('POST', '/franchises/{id}/logo',            [FranchiseController::class, 'uploadLogo']);
+$router->add('POST', '/franchises/{id}/seal',            [FranchiseController::class, 'uploadSeal']);
 $router->add('DELETE','/franchises/{id}',                [FranchiseController::class, 'destroy']);
 $router->add('GET',  '/franchises/{id}/users',           [FranchiseController::class, 'users']);
 $router->add('POST', '/franchises/{id}/users',           [FranchiseController::class, 'createUser']);
@@ -61,7 +62,6 @@ $router->add('POST', '/franchises/{id}/users',           [FranchiseController::c
 // Franchise user management (franchise-scoped)
 $router->add('GET',    '/users',            [UserController::class, 'index']);
 $router->add('POST',   '/users',            [UserController::class, 'store']);
-$router->add('POST',   '/users/me/avatar',  [UserController::class, 'uploadAvatar']);
 $router->add('PUT',    '/users/{id}',       [UserController::class, 'update']);
 $router->add('DELETE', '/users/{id}',       [UserController::class, 'destroy']);
 

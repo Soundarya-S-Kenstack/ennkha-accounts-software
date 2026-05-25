@@ -20,6 +20,7 @@ export default function Avatar({ user, size = 36, className = '' }) {
   const name    = user?.name || '';
   const initial = name[0]?.toUpperCase() || 'U';
   const [bg, fg] = colorFor(name);
+  const imageSrc = user?.franchise_logo || user?.co_logo || user?.logo_url || '';
 
   const initials = (
     <div
@@ -30,11 +31,11 @@ export default function Avatar({ user, size = 36, className = '' }) {
     </div>
   );
 
-  if (!user?.avatar_url || broken) return initials;
+  if (!imageSrc || broken) return initials;
 
   return (
     <img
-      src={user.avatar_url}
+      src={imageSrc}
       alt={name}
       className={`rounded-full object-cover shrink-0 ${className}`}
       style={{ width: size, height: size }}
