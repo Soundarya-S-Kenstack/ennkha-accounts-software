@@ -9,9 +9,8 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://localhost/ennkhaadmin/admin/backend',
+        target: 'http://localhost/ennkhaadmin/admin',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ''),
       },
       '/uploads': {
         target: 'http://localhost/ennkhaadmin/admin',
