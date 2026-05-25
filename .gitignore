@@ -1,5 +1,9 @@
-# ── Uploaded user files ──────────────────────────────────────────────────────
-admin/uploads/
+# ── Uploaded user files (keep dir structure, ignore actual uploads) ──────────
+admin/uploads/logos/*
+admin/uploads/avatars/*
+!admin/uploads/.htaccess
+!admin/uploads/logos/.gitkeep
+!admin/uploads/avatars/.gitkeep
 
 # ── Frontend: build output & dependencies ───────────────────────────────────
 admin/frontend/node_modules/

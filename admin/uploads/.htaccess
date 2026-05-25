@@ -1,0 +1,6 @@
+# Serve all files in this directory directly — no rewrites.
+<IfModule mod_rewrite.c>
+    RewriteEngine Off
+</IfModule>
+
+Options -Indexes
