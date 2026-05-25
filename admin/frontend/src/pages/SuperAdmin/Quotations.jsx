@@ -72,9 +72,11 @@ export default function SuperQuotations({ scope = 'franchise' }) {
             {meta?.total ?? 0} {isMyView ? 'quotations for your admin franchise' : 'quotations across all franchises'}
           </p>
         </div>
-        <Link to="/super/quotations/new" className="btn-primary">
-          <Plus size={16} /> New Quotation
-        </Link>
+        {isMyView && (
+          <Link to="/super/quotations/new" className="btn-primary">
+            <Plus size={16} /> New Quotation
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-3">

@@ -108,6 +108,7 @@ export default function Profile() {
     try {
       const result = await uploadFile(`/franchises/${user.franchise_id}/logo`, 'logo', file);
       setLogoUrl(result.logo_url);
+      updateUser({ franchise_logo: result.logo_url });
     } catch (err) { setError(err.message); }
     finally { setLogoUploading(false); e.target.value = ''; }
   };

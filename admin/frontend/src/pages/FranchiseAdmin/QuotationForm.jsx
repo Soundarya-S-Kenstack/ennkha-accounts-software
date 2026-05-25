@@ -28,6 +28,8 @@ export default function QuotationForm() {
   const [clients, setClients] = useState([]);
   const [services, setServices] = useState([]);
   const [clientSearch, setClientSearch] = useState('');
+  const [debouncedClientSearch, setDebouncedClientSearch] = useState('');
+  const [clientsLoading, setClientsLoading] = useState(false);
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -35,14 +37,26 @@ export default function QuotationForm() {
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   useEffect(() => {
-    Promise.all([
-      api.get(`/clients?limit=100${clientSearch ? '&search=' + clientSearch : ''}`),
-      api.get('/services'),
-    ]).then(([c, s]) => {
-      setClients(c.data || []);
-      setServices(s.data || []);
-    });
+    const timer = setTimeout(() => setDebouncedClientSearch(clientSearch.trim()), 250);
+    return () => clearTimeout(timer);
   }, [clientSearch]);
+
+  useEffect(() => {
+    api.get('/services').then(s => setServices(s.data || []));
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setClientsLoading(true);
+    api.get(`/clients?limit=100${debouncedClientSearch ? '&search=' + encodeURIComponent(debouncedClientSearch) : ''}`)
+      .then(c => {
+        if (active) setClients(c.data || []);
+      })
+      .finally(() => {
+        if (active) setClientsLoading(false);
+      });
+    return () => { active = false; };
+  }, [debouncedClientSearch]);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -56,6 +70,17 @@ export default function QuotationForm() {
       valid_until: r.data.valid_until || '',
     }))).finally(() => setLoading(false));
   }, [id, isEdit]);
+
+  useEffect(() => {
+    if (!form.client_id) return;
+    const exists = clients.some(c => String(c.id) === String(form.client_id));
+    if (exists) return;
+    api.get(`/clients/${form.client_id}`).then(r => {
+      if (r?.data) {
+        setClients(prev => [r.data, ...prev.filter(c => String(c.id) !== String(r.data.id))]);
+      }
+    }).catch(() => {});
+  }, [form.client_id, clients]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -85,6 +110,9 @@ export default function QuotationForm() {
   if (loading) return <LoadingSpinner text="Loading quotation..." />;
 
   const selectedClient = clients.find(c => String(c.id) === String(form.client_id));
+  const clientOptions = selectedClient
+    ? [selectedClient, ...clients.filter(c => String(c.id) !== String(selectedClient.id))]
+    : clients;
 
   return (
     <div className="max-w-5xl">
@@ -105,9 +133,10 @@ export default function QuotationForm() {
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input className="input pl-9 text-sm" placeholder="Search clients..." value={clientSearch} onChange={e => setClientSearch(e.target.value)} />
           </div>
+          {clientsLoading && <p className="text-xs text-slate-500">Searching clients...</p>}
           <select className="input" value={form.client_id} onChange={e => set('client_id', e.target.value)} required>
             <option value="">Choose client</option>
-            {clients.map(c => <option key={c.id} value={c.id}>{c.name} ({c.client_ref_no})</option>)}
+            {clientOptions.map(c => <option key={c.id} value={c.id}>{c.name} ({c.client_ref_no})</option>)}
           </select>
           {selectedClient && (
             <div className="rounded-lg bg-primary-50 p-3 text-sm">

@@ -85,9 +85,11 @@ export default function SuperInvoices({ scope = 'franchise' }) {
             {meta?.total ?? 0} {isMyView ? 'invoices for your admin franchise' : 'invoices across all franchises'}
           </p>
         </div>
-        <Link to="/super/invoices/new" className="btn-primary">
-          <Plus size={16} /> New Invoice
-        </Link>
+        {isMyView && (
+          <Link to="/super/invoices/new" className="btn-primary">
+            <Plus size={16} /> New Invoice
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-3">

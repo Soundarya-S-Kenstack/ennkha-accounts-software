@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, AlertTriangle } from 'lucide-react';
+import { Plus, AlertTriangle, Search } from 'lucide-react';
 import { usePaginated } from '../../hooks/useApi.js';
 import { api } from '../../api/client.js';
 import DataTable from '../../components/DataTable.jsx';
@@ -63,8 +63,12 @@ function PaymentModal({ invoice, onClose, onSave }) {
 
 export default function Invoices() {
   const [payStatus, setPayStatus] = useState('');
+  const [search, setSearch] = useState('');
   const [payModal, setPayModal]   = useState(null);
-  const { data, meta, loading, setPage, refetch } = usePaginated('/invoices', { payment_status: payStatus });
+  const { data, meta, loading, setPage, refetch } = usePaginated('/invoices', {
+    ...(payStatus ? { payment_status: payStatus } : {}),
+    ...(search ? { search } : {}),
+  });
 
   const columns = [
     {
@@ -123,7 +127,16 @@ export default function Invoices() {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <select className="input w-full sm:w-44" value={payStatus} onChange={e => setPayStatus(e.target.value)}>
+        <div className="relative w-full sm:w-60">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            className="input pl-9 text-sm"
+            placeholder="Search invoice / client..."
+            value={search}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
+          />
+        </div>
+        <select className="input w-full sm:w-44" value={payStatus} onChange={e => { setPayStatus(e.target.value); setPage(1); }}>
           {PAYMENT_STATUSES.map(s => (
             <option key={s} value={s}>{s ? s.charAt(0).toUpperCase()+s.slice(1) : 'All Status'}</option>
           ))}

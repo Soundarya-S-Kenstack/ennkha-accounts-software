@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Save, Search } from 'lucide-react';
 import { api } from '../../api/client.js';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
 
@@ -31,6 +31,9 @@ export default function ClientForm() {
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving]   = useState(false);
   const [error, setError]     = useState('');
+  const [existingSearch, setExistingSearch] = useState('');
+  const [existingClients, setExistingClients] = useState([]);
+  const [existingLoading, setExistingLoading] = useState(false);
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
@@ -38,6 +41,23 @@ export default function ClientForm() {
     if (!isEdit) return;
     api.get(`/clients/${id}`).then(r => { if (r?.data) setForm(prev => ({ ...prev, ...r.data })); }).finally(() => setLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    if (isEdit) return;
+    const term = existingSearch.trim();
+    if (term.length < 2) {
+      setExistingClients([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setExistingLoading(true);
+      api.get(`/clients?limit=8&search=${encodeURIComponent(term)}`)
+        .then(r => setExistingClients(r.data || []))
+        .catch(() => setExistingClients([]))
+        .finally(() => setExistingLoading(false));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [existingSearch, isEdit]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -73,6 +93,39 @@ export default function ClientForm() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && <div className="p-3 bg-red-50 text-red-700 text-sm rounded-xl border border-red-200">{error}</div>}
+
+        {!isEdit && (
+          <div className="card space-y-3">
+            <h3 className="font-semibold text-secondary border-b border-outline pb-3">Search Existing Client</h3>
+            <div className="relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                className="input pl-9 text-sm"
+                value={existingSearch}
+                onChange={e => setExistingSearch(e.target.value)}
+                placeholder="Type name, PAN, GST, mobile or client ref no"
+              />
+            </div>
+            {existingLoading && <p className="text-xs text-slate-500">Searching...</p>}
+            {!existingLoading && existingSearch.trim().length >= 2 && existingClients.length === 0 && (
+              <p className="text-xs text-slate-500">No matching client found.</p>
+            )}
+            {existingClients.length > 0 && (
+              <div className="space-y-2">
+                {existingClients.map(client => (
+                  <Link
+                    key={client.id}
+                    to={`/clients/${client.id}`}
+                    className="block rounded-lg border border-outline px-3 py-2 hover:bg-slate-50"
+                  >
+                    <p className="text-sm font-medium text-secondary">{client.name}</p>
+                    <p className="text-xs text-slate-500 font-mono">{client.client_ref_no} {client.pan ? `| ${client.pan}` : ''}</p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Basic Info */}
         <div className="card space-y-4">

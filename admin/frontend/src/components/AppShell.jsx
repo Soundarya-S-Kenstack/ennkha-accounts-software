@@ -3,12 +3,21 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar.jsx';
 import Header from './Header.jsx';
 import PageBanner from './PageBanner.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export default function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const { user } = useAuth();
 
   useEffect(() => { setSidebarOpen(false); }, [location.pathname]);
+
+  useEffect(() => {
+    const iconEl = document.querySelector('link[rel="icon"]');
+    if (!iconEl) return;
+    const defaultHref = iconEl.getAttribute('href') || './logo_1.png';
+    iconEl.setAttribute('href', user?.franchise_logo || defaultHref);
+  }, [user?.franchise_logo]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-surface">
