@@ -107,7 +107,7 @@ class UserController {
             Response::error('Upload failed', 500);
         }
 
-        $avatarUrl = '/uploads/avatars/' . $filename;
+        $avatarUrl = UPLOAD_URL_PREFIX . 'avatars/' . $filename;
         $db = Database::getInstance();
         $db->prepare('UPDATE franchise_users SET avatar_url = ? WHERE id = ?')
            ->execute([$avatarUrl, $user['user_id']]);

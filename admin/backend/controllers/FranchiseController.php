@@ -173,8 +173,8 @@ class FranchiseController {
         if (!move_uploaded_file($file['tmp_name'], $dest)) Response::error('Upload failed', 500);
 
         $db = Database::getInstance();
-        $db->prepare('UPDATE franchises SET co_logo = ? WHERE id = ?')->execute(['/uploads/logos/' . $filename, (int)$id]);
-        Response::success(['logo_url' => '/uploads/logos/' . $filename], 'Logo uploaded');
+        $db->prepare('UPDATE franchises SET co_logo = ? WHERE id = ?')->execute([UPLOAD_URL_PREFIX . 'logos/' . $filename, (int)$id]);
+        Response::success(['logo_url' => UPLOAD_URL_PREFIX . 'logos/' . $filename], 'Logo uploaded');
     }
 
     public static function users(string $id): void {
