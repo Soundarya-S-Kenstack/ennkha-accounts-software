@@ -1,6 +1,3 @@
-# ── Backend: sensitive config (DB credentials, secrets) ─────────────────────
-admin/backend/config/
-
 # ── Uploaded user files ──────────────────────────────────────────────────────
 admin/uploads/
 
