@@ -6,8 +6,25 @@ class PdfGenerator
   {
     if (!$coLogo)
       return '';
-    $rel = ltrim(preg_replace('#^/uploads/#', '', $coLogo), '/');
-    $path = UPLOAD_PATH . $rel;
+
+    $logoPath = parse_url(trim($coLogo), PHP_URL_PATH) ?: trim($coLogo);
+    $logoPath = str_replace('\\', '/', $logoPath);
+    $prefixes = [
+      rtrim(str_replace('\\', '/', UPLOAD_URL_PREFIX), '/') . '/',
+      '/uploads/',
+      'uploads/',
+    ];
+
+    $rel = ltrim($logoPath, '/');
+    foreach ($prefixes as $prefix) {
+      $normalizedPrefix = ltrim($prefix, '/');
+      if (strpos($rel, $normalizedPrefix) === 0) {
+        $rel = substr($rel, strlen($normalizedPrefix));
+        break;
+      }
+    }
+
+    $path = UPLOAD_PATH . ltrim($rel, '/');
     $path = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
     if (!file_exists($path) || !is_readable($path))
       return '';

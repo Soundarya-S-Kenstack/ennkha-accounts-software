@@ -166,9 +166,12 @@ class FranchiseController {
         if (!in_array($mime, $allowed)) Response::error('Invalid file type', 422);
         if ($file['size'] > 2 * 1024 * 1024) Response::error('File too large (max 2MB)', 422);
 
-        $ext      = pathinfo($file['name'], PATHINFO_EXTENSION);
+        $dir = UPLOAD_PATH . 'logos/';
+        if (!is_dir($dir)) mkdir($dir, 0755, true);
+
+        $ext      = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
         $filename = 'logo_' . (int)$id . '_' . time() . '.' . $ext;
-        $dest     = UPLOAD_PATH . 'logos/' . $filename;
+        $dest     = $dir . $filename;
 
         if (!move_uploaded_file($file['tmp_name'], $dest)) Response::error('Upload failed', 500);
 
