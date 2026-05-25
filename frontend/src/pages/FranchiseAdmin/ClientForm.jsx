@@ -95,7 +95,7 @@ export default function ClientForm() {
         {/* Tax IDs */}
         <div className="card space-y-4">
           <h3 className="font-semibold text-secondary border-b border-outline pb-3">Tax Identifiers</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Field label="PAN">
               <input className="input font-mono uppercase" maxLength={10} value={form.pan} onChange={e => set('pan', e.target.value.toUpperCase())} placeholder="ABCDE1234F" />
             </Field>
@@ -125,7 +125,7 @@ export default function ClientForm() {
               <input className="input" value={form.address_line3} onChange={e => set('address_line3', e.target.value)} />
             </Field>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Field label="District">
               <input className="input" value={form.district} onChange={e => set('district', e.target.value)} placeholder="Tiruchirappalli" />
             </Field>
@@ -146,7 +146,7 @@ export default function ClientForm() {
         {/* Contact */}
         <div className="card space-y-4">
           <h3 className="font-semibold text-secondary border-b border-outline pb-3">Contact & Credentials</h3>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Mobile">
               <input className="input" type="tel" maxLength={15} value={form.mobile} onChange={e => set('mobile', e.target.value)} placeholder="+91 9XXXXXXXXX" />
             </Field>

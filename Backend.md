@@ -41,7 +41,7 @@ Franchise Code = [Franchise No (3 digits)] + [District Code (3 digits)] + [Alpha
 |------------------------|---------------|
 | EnnKha No.1            | 000814MNK0326 |
 | RK Audit Firm          | 001614RKA0326 |
-| RD Audit & Co          | 002814RDA0326 |
+| Demo Audit & Co        | 002814DAC0326 |
 | NS Consultancy         | 003614NSC0326 |
 | Thiruppathi & Co       | 004814TCC0326 |
 | Radhaswamy & Assoc     | 005617RSA0326 |
@@ -819,7 +819,7 @@ INSERT INTO franchises
 VALUES
   ('000','EnnKha No.1 Audit Firm',    'mmts2026@ennkha.com',       '814','MNK','0326','000814MNK0326','active'),
   ('001','RK Audit Firm',             'rajkaudit65@ennkha.com',    '614','RKA','0326','001614RKA0326','active'),
-  ('002','RD Audit & Co',             'rdaud2397@ennkha.com',      '814','RDA','0326','002814RDA0326','active'),
+  ('002','Demo Audit & Co',           'demoaudit@ennkha.com',      '814','DAC','0326','002814DAC0326','active'),
   ('003','NS Consultancy',            'nsshalini98@ennkha.com',    '614','NSC','0326','003614NSC0326','active'),
   ('004','Thiruppathi & Co Consulting','tcconsulting@ennkha.com',  '814','TCC','0326','004814TCC0326','active'),
   ('005','Radhaswamy & Associates',   'rsassociates26@ennkha.com', '617','RSA','0326','005617RSA0326','active');

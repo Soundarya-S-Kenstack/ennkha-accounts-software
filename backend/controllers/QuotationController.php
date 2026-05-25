@@ -51,12 +51,13 @@ class QuotationController {
         $data = Request::body();
         $db   = Database::getInstance();
 
-        $franchId = $user['role'] === 'super_admin'
-            ? (int)($data['franchise_id'] ?? 0)
-            : (int)$user['franchise_id'];
-
-        if (!$franchId) Response::error('franchise_id required', 422);
         if (empty($data['client_id'])) Response::error('client_id required', 422);
+        $cStmt = $db->prepare('SELECT franchise_id FROM clients WHERE id = ?');
+        $cStmt->execute([(int)$data['client_id']]);
+        $clientRow = $cStmt->fetch();
+        if (!$clientRow) Response::error('Client not found', 404);
+        $franchId = (int)$clientRow['franchise_id'];
+        if (!$franchId) Response::error('franchise_id required', 422);
         $items = BillingCalculator::sanitizeItems($data);
         if (empty($items)) Response::error('At least one service item is required', 422);
         $totals = BillingCalculator::totals($items, $data['discount_amount'] ?? 0);
@@ -108,6 +109,7 @@ class QuotationController {
         $qt   = self::findById((int)$id);
         if (!$qt) Response::error('Quotation not found', 404);
         Middleware::assertOwnership($user, (int)$qt['franchise_id']);
+        self::assertCanMutate($user, $qt);
 
         if ($qt['status'] === 'converted') Response::error('Cannot edit a converted quotation', 422);
 
@@ -146,6 +148,7 @@ class QuotationController {
         $qt   = self::findById((int)$id);
         if (!$qt) Response::error('Quotation not found', 404);
         Middleware::assertOwnership($user, (int)$qt['franchise_id']);
+        self::assertCanMutate($user, $qt);
 
         if ($qt['status'] === 'converted') Response::error('Already converted', 409);
         if (!in_array($qt['status'], ['accepted', 'sent', 'draft'])) {
@@ -235,5 +238,11 @@ class QuotationController {
             $row['service_items'] = BillingCalculator::decodeItems($row);
         }
         return $row;
+    }
+
+    private static function assertCanMutate(array $user, array $quotation): void {
+        if ($user['role'] === 'super_admin' && (int)$quotation['franchise_id'] !== (int)$user['franchise_id']) {
+            Response::error('Super admin cannot edit or convert franchise quotations', 403);
+        }
     }
 }

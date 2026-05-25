@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, Plus, Search } from 'lucide-react';
 import { usePaginated } from '../../hooks/useApi.js';
 import { useApi } from '../../hooks/useApi.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import DataTable from '../../components/DataTable.jsx';
 import Badge from '../../components/Badge.jsx';
 import DocActions from '../../components/DocActions.jsx';
@@ -10,14 +11,17 @@ import DocActions from '../../components/DocActions.jsx';
 const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 const STATUSES = ['', 'unpaid', 'partial', 'paid'];
 
-export default function SuperInvoices() {
+export default function SuperInvoices({ scope = 'franchise' }) {
+  const { user } = useAuth();
+  const isMyView = scope === 'my';
   const [franchiseId, setFranchiseId] = useState('');
   const [payStatus, setPayStatus]     = useState('');
   const [search, setSearch]           = useState('');
 
   const { data: franchises } = useApi('/franchises/all');
   const { data, meta, loading, page, setPage } = usePaginated('/invoices', {
-    ...(franchiseId ? { franchise_id: franchiseId } : {}),
+    ...(isMyView ? { franchise_id: user?.franchise_id } : {}),
+    ...(!isMyView && franchiseId ? { franchise_id: franchiseId } : {}),
     ...(payStatus   ? { payment_status: payStatus } : {}),
     ...(search      ? { search }                    : {}),
   });
@@ -61,7 +65,7 @@ export default function SuperInvoices() {
       key: 'id', label: 'Actions',
       render: (id, row) => (
         <DocActions path={`/invoices/${id}/pdf`} filename={`${row.invoice_no}.pdf`}>
-          {row.payment_status !== 'paid' && (
+          {isMyView && row.payment_status !== 'paid' && (
             <>
               <div className="w-px h-4 bg-slate-200 mx-0.5" />
               <Link to={`/super/invoices/${id}/edit`} className="btn-ghost text-xs py-1 px-2">Edit</Link>
@@ -76,8 +80,10 @@ export default function SuperInvoices() {
     <div className="space-y-5">
       <div className="page-header">
         <div>
-          <h2 className="page-title">All Invoices</h2>
-          <p className="page-subtitle">{meta?.total ?? 0} invoices across all franchises</p>
+          <h2 className="page-title">{isMyView ? 'My Invoices' : 'Franchise Invoices'}</h2>
+          <p className="page-subtitle">
+            {meta?.total ?? 0} {isMyView ? 'invoices for your admin franchise' : 'invoices across all franchises'}
+          </p>
         </div>
         <Link to="/super/invoices/new" className="btn-primary">
           <Plus size={16} /> New Invoice
@@ -85,27 +91,29 @@ export default function SuperInvoices() {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <div className="relative">
+        <div className="relative w-full sm:w-56">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
-            className="input pl-9 w-56 text-sm"
+            className="input pl-9 text-sm"
             placeholder="Search invoice / client…"
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
           />
         </div>
+        {!isMyView && (
+          <select
+            className="input w-full sm:w-52"
+            value={franchiseId}
+            onChange={e => { setFranchiseId(e.target.value); setPage(1); }}
+          >
+            <option value="">All Franchises</option>
+            {(franchises ?? []).map(f => (
+              <option key={f.id} value={f.id}>{f.co_name}</option>
+            ))}
+          </select>
+        )}
         <select
-          className="input w-52"
-          value={franchiseId}
-          onChange={e => { setFranchiseId(e.target.value); setPage(1); }}
-        >
-          <option value="">All Franchises</option>
-          {(franchises ?? []).map(f => (
-            <option key={f.id} value={f.id}>{f.co_name}</option>
-          ))}
-        </select>
-        <select
-          className="input w-40"
+          className="input w-full sm:w-40"
           value={payStatus}
           onChange={e => { setPayStatus(e.target.value); setPage(1); }}
         >

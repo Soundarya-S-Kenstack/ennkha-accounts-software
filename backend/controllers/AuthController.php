@@ -11,7 +11,7 @@ class AuthController {
 
         $db = Database::getInstance();
 
-        $stmt = $db->prepare('SELECT fu.*, f.franchise_no, f.alpha_code, f.co_name FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.email = ? LIMIT 1');
+        $stmt = $db->prepare('SELECT fu.*, f.franchise_no, f.alpha_code, f.co_name, f.co_logo FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.email = ? LIMIT 1');
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
@@ -34,10 +34,11 @@ class AuthController {
                 'name'           => $user['name'],
                 'email'          => $user['email'],
                 'role'           => $user['role'],
-                'franchise_id'   => $user['franchise_id'],
-                'franchise_name' => $user['co_name'],
-                'alpha_code'     => $user['alpha_code'],
-                'avatar_url'     => $user['avatar_url'] ?? null,
+                'franchise_id'    => $user['franchise_id'],
+                'franchise_name'  => $user['co_name'],
+                'alpha_code'      => $user['alpha_code'],
+                'franchise_logo'  => $user['co_logo'] ?? null,
+                'avatar_url'      => $user['avatar_url'] ?? null,
             ],
         ], 'Login successful');
     }
@@ -45,7 +46,7 @@ class AuthController {
     public static function me(): void {
         $user = Middleware::requireAuth();
         $db   = Database::getInstance();
-        $stmt = $db->prepare('SELECT fu.id, fu.name, fu.email, fu.role, fu.franchise_id, fu.avatar_url, fu.created_at, f.co_name, f.franchise_code, f.alpha_code FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.id = ?');
+        $stmt = $db->prepare('SELECT fu.id, fu.name, fu.email, fu.role, fu.franchise_id, fu.avatar_url, fu.created_at, f.co_name, f.franchise_code, f.alpha_code, f.co_logo FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.id = ?');
         $stmt->execute([$user['user_id']]);
         $data = $stmt->fetch();
         if (!$data) Response::error('User not found', 404);
@@ -76,7 +77,7 @@ class AuthController {
         $db->prepare('UPDATE franchise_users SET name = ?, email = ? WHERE id = ?')
            ->execute([$name, $email, $user['user_id']]);
 
-        $stmt = $db->prepare('SELECT fu.id, fu.name, fu.email, fu.role, fu.franchise_id, fu.avatar_url, fu.created_at, f.co_name, f.franchise_code, f.alpha_code FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.id = ?');
+        $stmt = $db->prepare('SELECT fu.id, fu.name, fu.email, fu.role, fu.franchise_id, fu.avatar_url, fu.created_at, f.co_name, f.franchise_code, f.alpha_code, f.co_logo FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.id = ?');
         $stmt->execute([$user['user_id']]);
         $profile = $stmt->fetch();
         if (!$profile) Response::error('User not found', 404);
@@ -89,6 +90,7 @@ class AuthController {
             'franchise_id'   => $profile['franchise_id'],
             'franchise_name' => $profile['co_name'],
             'alpha_code'     => $profile['alpha_code'],
+            'franchise_logo' => $profile['co_logo'] ?? null,
             'avatar_url'     => $profile['avatar_url'] ?? null,
         ], 'Profile updated');
     }

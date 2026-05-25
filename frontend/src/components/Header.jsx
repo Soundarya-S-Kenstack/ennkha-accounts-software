@@ -1,44 +1,59 @@
+import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Bell } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
-import Avatar from './Avatar.jsx';
+import { getPageName } from './pageNames.js';
 
-const pageNames = {
-  '/super/dashboard': 'Dashboard',
-  '/super/franchises': 'Franchise Management',
-  '/super/reports': 'Reports & Analytics',
-  '/super/users': 'User Management',
-  '/super/settings': 'Settings',
-  '/dashboard': 'Dashboard',
-  '/clients': 'Client Master File',
-  '/clients/new': 'Add New Client',
-  '/quotations': 'Quotations',
-  '/quotations/new': 'New Quotation',
-  '/invoices': 'Invoices & Billing',
-  '/invoices/new': 'New Invoice',
-  '/profile': 'Profile & Settings',
-};
+function FranchiseLogo({ user, size = 34 }) {
+  const [broken, setBroken] = useState(false);
+  const code = (user?.alpha_code || user?.name || 'U').toUpperCase().slice(0, 2);
 
-export default function Header() {
-  const location = useLocation();
-  const { user } = useAuth();
-
-  const pageName = Object.entries(pageNames).find(([path]) =>
-    location.pathname.startsWith(path)
-  )?.[1] ?? 'EnnKha Admin';
+  if (user?.franchise_logo && !broken) {
+    return (
+      <img
+        src={user.franchise_logo}
+        alt={user.franchise_name}
+        className="rounded-xl object-contain border border-slate-100 bg-white shrink-0"
+        style={{ width: size, height: size }}
+        onError={() => setBroken(true)}
+      />
+    );
+  }
 
   return (
-    <header className="h-16 bg-white/80 backdrop-blur-md border-b border-outline sticky top-0 z-10 flex items-center px-6 gap-4">
-      <div className="flex-1">
-        <h1 className="text-lg font-semibold text-secondary">{pageName}</h1>
+    <div
+      className="rounded-xl flex items-center justify-center shrink-0 font-bold text-white bg-primary text-xs"
+      style={{ width: size, height: size }}
+    >
+      {code}
+    </div>
+  );
+}
+
+export default function Header({ onMenuToggle }) {
+  const location = useLocation();
+  const { user } = useAuth();
+  const pageName = getPageName(location.pathname);
+
+  return (
+    <header className="h-16 bg-white/80 backdrop-blur-md border-b border-outline sticky top-0 z-10 flex items-center px-4 sm:px-6 gap-3">
+      <button
+        onClick={onMenuToggle}
+        className="lg:hidden w-9 h-9 flex items-center justify-center rounded-xl hover:bg-surface text-slate-500 transition-colors shrink-0"
+        aria-label="Toggle sidebar"
+      >
+        <Menu size={20} />
+      </button>
+
+      <div className="flex-1 min-w-0">
+        <h1 className="text-base sm:text-lg font-semibold text-secondary truncate">{pageName}</h1>
       </div>
 
-      <div className="flex items-center gap-2">
-        <button className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-surface text-slate-500 transition-colors relative">
-          <Bell size={18} />
-        </button>
-        <div className="ml-1">
-          <Avatar user={user} size={36} />
+      <div className="flex items-center gap-2 shrink-0">
+        <FranchiseLogo user={user} size={34} />
+        <div className="hidden sm:block leading-tight">
+          <p className="text-xs font-semibold text-secondary truncate max-w-[120px]">{user?.franchise_name}</p>
+          <p className="text-[11px] text-slate-400 truncate max-w-[120px]">{user?.name}</p>
         </div>
       </div>
     </header>

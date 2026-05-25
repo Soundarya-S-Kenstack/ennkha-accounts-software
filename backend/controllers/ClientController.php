@@ -43,9 +43,7 @@ class ClientController {
         $data = Request::body();
         $db   = Database::getInstance();
 
-        $franchId = $user['role'] === 'super_admin'
-            ? (int)($data['franchise_id'] ?? 0)
-            : (int)$user['franchise_id'];
+        $franchId = (int)$user['franchise_id'];
 
         if (!$franchId) Response::error('franchise_id required', 422);
         if (empty($data['name'])) Response::error('Client name required', 422);

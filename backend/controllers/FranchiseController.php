@@ -70,8 +70,8 @@ class FranchiseController {
 
         $stmt = $db->prepare('INSERT INTO franchises
             (franchise_no, co_name, email_preferred, district_code, alpha_code, `year_month`,
-             franchise_code, bank_account_no, account_type, ifsc, branch, mobile_for_pay, status)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
+             franchise_code, bank_account_no, account_type, ifsc, branch, mobile_for_pay, status, address)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
         $stmt->execute([
             $data['franchise_no'],
             $data['co_name'],
@@ -86,6 +86,7 @@ class FranchiseController {
             $data['branch'] ?? null,
             $data['mobile_for_pay'] ?? null,
             $data['status'] ?? 'active',
+            $data['address'] ?? null,
         ]);
 
         $id = (int) $db->lastInsertId();
@@ -129,7 +130,11 @@ class FranchiseController {
         $data   = Request::body();
         $db     = Database::getInstance();
 
-        $fields = ['co_name','email_preferred','bank_account_no','account_type','ifsc','branch','mobile_for_pay','status'];
+        $fields = [
+            'co_name','email_preferred','bank_account_no','account_holder_name','bank_name',
+            'account_type','ifsc','branch','mobile_for_pay','upi_id','status','address',
+            'gstin','brand_color','tagline','authorized_signatory','signatory_designation'
+        ];
         $sets   = [];
         $params = [];
         foreach ($fields as $f) {

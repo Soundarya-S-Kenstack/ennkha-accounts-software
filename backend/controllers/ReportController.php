@@ -93,16 +93,21 @@ class ReportController {
     }
 
     public static function monthlyRevenue(): void {
-        $user = Middleware::requireAuth();
-        Middleware::requireSuperAdmin($user);
-        $db   = Database::getInstance();
-        $year = Request::query('year', date('Y'));
+        $user     = Middleware::requireAuth();
+        $db       = Database::getInstance();
+        $year     = Request::query('year', date('Y'));
+        $franchId = Middleware::scopedFranchiseId($user);
+
+        $where  = ['YEAR(created_at) = ?', "payment_status = 'paid'"];
+        $params = [$year];
+        if ($franchId) { $where[] = 'franchise_id = ?'; $params[] = $franchId; }
+        $ws = implode(' AND ', $where);
 
         $stmt = $db->prepare("SELECT MONTH(created_at) AS month, MONTHNAME(created_at) AS month_name,
             COALESCE(SUM(total_amount),0) AS revenue, COUNT(*) AS invoice_count
-            FROM invoices WHERE YEAR(created_at) = ? AND payment_status = 'paid'
+            FROM invoices WHERE $ws
             GROUP BY MONTH(created_at) ORDER BY MONTH(created_at)");
-        $stmt->execute([$year]);
+        $stmt->execute($params);
 
         Response::success($stmt->fetchAll());
     }

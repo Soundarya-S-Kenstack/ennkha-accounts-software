@@ -52,12 +52,13 @@ class InvoiceController {
         $data = Request::body();
         $db   = Database::getInstance();
 
-        $franchId = $user['role'] === 'super_admin'
-            ? (int)($data['franchise_id'] ?? 0)
-            : (int)$user['franchise_id'];
-
-        if (!$franchId) Response::error('franchise_id required', 422);
         if (empty($data['client_id'])) Response::error('client_id required', 422);
+        $cStmt = $db->prepare('SELECT franchise_id FROM clients WHERE id = ?');
+        $cStmt->execute([(int)$data['client_id']]);
+        $clientRow = $cStmt->fetch();
+        if (!$clientRow) Response::error('Client not found', 404);
+        $franchId = (int)$clientRow['franchise_id'];
+        if (!$franchId) Response::error('franchise_id required', 422);
         $items = BillingCalculator::sanitizeItems($data);
         if (empty($items)) Response::error('At least one service item is required', 422);
         $totals = BillingCalculator::totals($items, $data['discount_amount'] ?? 0);
@@ -111,6 +112,7 @@ class InvoiceController {
         $inv  = self::findById((int)$id);
         if (!$inv) Response::error('Invoice not found', 404);
         Middleware::assertOwnership($user, (int)$inv['franchise_id']);
+        self::assertCanMutate($user, $inv);
 
         if ($inv['payment_status'] === 'paid') Response::error('Cannot edit a paid invoice', 422);
 
@@ -151,6 +153,7 @@ class InvoiceController {
         $inv  = self::findById((int)$id);
         if (!$inv) Response::error('Invoice not found', 404);
         Middleware::assertOwnership($user, (int)$inv['franchise_id']);
+        self::assertCanMutate($user, $inv);
 
         if ($inv['payment_status'] === 'paid') Response::error('Invoice already fully paid', 409);
 
@@ -213,5 +216,11 @@ class InvoiceController {
             $row['service_items'] = BillingCalculator::decodeItems($row);
         }
         return $row;
+    }
+
+    private static function assertCanMutate(array $user, array $invoice): void {
+        if ($user['role'] === 'super_admin' && (int)$invoice['franchise_id'] !== (int)$user['franchise_id']) {
+            Response::error('Super admin cannot edit or record payment for franchise invoices', 403);
+        }
     }
 }

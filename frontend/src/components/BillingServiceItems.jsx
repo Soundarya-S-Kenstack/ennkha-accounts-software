@@ -156,7 +156,7 @@ export default function BillingServiceItems({
     <div className="card space-y-4">
       <div className="flex flex-col gap-3 border-b border-outline pb-3 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="font-semibold text-secondary">Add Services</h3>
-        <button type="button" onClick={addItem} className="btn-secondary py-2 px-3">
+        <button type="button" onClick={addItem} className="btn-primary py-2 px-3">
           <Plus size={15} /> Add Service
         </button>
       </div>

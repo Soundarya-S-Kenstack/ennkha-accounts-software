@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Search } from 'lucide-react';
 import { usePaginated, useApi } from '../../hooks/useApi.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import DataTable from '../../components/DataTable.jsx';
 import Badge from '../../components/Badge.jsx';
 import DocActions from '../../components/DocActions.jsx';
@@ -9,14 +10,17 @@ import DocActions from '../../components/DocActions.jsx';
 const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 const STATUSES = ['', 'draft', 'sent', 'accepted', 'rejected', 'converted'];
 
-export default function SuperQuotations() {
+export default function SuperQuotations({ scope = 'franchise' }) {
+  const { user } = useAuth();
+  const isMyView = scope === 'my';
   const [franchiseId, setFranchiseId] = useState('');
   const [status, setStatus]           = useState('');
   const [search, setSearch]           = useState('');
 
   const { data: franchises } = useApi('/franchises/all');
   const { data, meta, loading, page, setPage } = usePaginated('/quotations', {
-    ...(franchiseId ? { franchise_id: franchiseId } : {}),
+    ...(isMyView ? { franchise_id: user?.franchise_id } : {}),
+    ...(!isMyView && franchiseId ? { franchise_id: franchiseId } : {}),
     ...(status      ? { status }                    : {}),
     ...(search      ? { search }                    : {}),
   });
@@ -48,7 +52,7 @@ export default function SuperQuotations() {
       key: 'id', label: 'Actions',
       render: (id, row) => (
         <DocActions path={`/quotations/${id}/pdf`} filename={`${row.quotation_no}.pdf`}>
-          {row.status !== 'converted' && (
+          {isMyView && row.status !== 'converted' && (
             <>
               <div className="w-px h-4 bg-slate-200 mx-0.5" />
               <Link to={`/super/quotations/${id}/edit`} className="btn-ghost text-xs py-1 px-2">Edit</Link>
@@ -63,8 +67,10 @@ export default function SuperQuotations() {
     <div className="space-y-5">
       <div className="page-header">
         <div>
-          <h2 className="page-title">All Quotations</h2>
-          <p className="page-subtitle">{meta?.total ?? 0} quotations across all franchises</p>
+          <h2 className="page-title">{isMyView ? 'My Quotations' : 'Franchise Quotations'}</h2>
+          <p className="page-subtitle">
+            {meta?.total ?? 0} {isMyView ? 'quotations for your admin franchise' : 'quotations across all franchises'}
+          </p>
         </div>
         <Link to="/super/quotations/new" className="btn-primary">
           <Plus size={16} /> New Quotation
@@ -72,27 +78,29 @@ export default function SuperQuotations() {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <div className="relative">
+        <div className="relative w-full sm:w-56">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
-            className="input pl-9 w-56 text-sm"
+            className="input pl-9 text-sm"
             placeholder="Search quotation / client…"
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
           />
         </div>
+        {!isMyView && (
+          <select
+            className="input w-full sm:w-52"
+            value={franchiseId}
+            onChange={e => { setFranchiseId(e.target.value); setPage(1); }}
+          >
+            <option value="">All Franchises</option>
+            {(franchises ?? []).map(f => (
+              <option key={f.id} value={f.id}>{f.co_name}</option>
+            ))}
+          </select>
+        )}
         <select
-          className="input w-52"
-          value={franchiseId}
-          onChange={e => { setFranchiseId(e.target.value); setPage(1); }}
-        >
-          <option value="">All Franchises</option>
-          {(franchises ?? []).map(f => (
-            <option key={f.id} value={f.id}>{f.co_name}</option>
-          ))}
-        </select>
-        <select
-          className="input w-44"
+          className="input w-full sm:w-44"
           value={status}
           onChange={e => { setStatus(e.target.value); setPage(1); }}
         >

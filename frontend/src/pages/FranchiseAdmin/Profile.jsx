@@ -79,6 +79,7 @@ export default function Profile() {
         setForm({
           co_name:         d.co_name         ?? '',
           email_preferred: d.email_preferred  ?? '',
+          address:         d.address          ?? '',
           bank_account_no: d.bank_account_no  ?? '',
           account_type:    d.account_type     ?? '',
           ifsc:            d.ifsc             ?? '',
@@ -225,6 +226,10 @@ export default function Profile() {
             <label className="label">Email</label>
             <input className="input" type="email" value={form.email_preferred || ''} onChange={e => set('email_preferred', e.target.value)} />
           </div>
+        </div>
+        <div>
+          <label className="label">Address</label>
+          <textarea className="input resize-none" rows={2} value={form.address || ''} onChange={e => set('address', e.target.value)} placeholder="Franchise physical address shown on invoices" />
         </div>
         <div className="border-t border-outline pt-4">
           <p className="label mb-3">Bank Details</p>

@@ -128,43 +128,48 @@ export default function FranchiseDetail() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Link to="/super/franchises" className="btn-ghost py-2 px-3">
-          <ArrowLeft size={16} /> Back
-        </Link>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        {/* Identity: Back + Logo + Name */}
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          <Link to="/super/franchises" className="btn-ghost py-2 px-3 shrink-0">
+            <ArrowLeft size={16} /> Back
+          </Link>
 
-        {/* Logo with upload button */}
-        <div className="relative shrink-0">
-          <LogoBadge logoUrl={franchise.co_logo} alphaCode={franchise.alpha_code} size={52} />
-          <button
-            onClick={() => logoRef.current?.click()}
-            disabled={logoUploading}
-            className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors"
-            title="Upload logo"
-          >
-            <ImagePlus size={10} />
-          </button>
-          <input ref={logoRef} type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="hidden" onChange={handleLogoChange} />
-        </div>
-
-        <div className="flex-1 min-w-0">
-          <h2 className="page-title">{franchise.co_name}</h2>
-          <p className="text-sm text-slate-500 font-mono">{franchise.franchise_code}</p>
-          {logoUploading && <p className="text-xs text-primary">Uploading logo…</p>}
-          {logoError    && <p className="text-xs text-error">{logoError}</p>}
-        </div>
-
-        <Badge value={franchise.status} />
-        {!editing ? (
-          <button onClick={() => setEditing(true)} className="btn-secondary">
-            <Edit3 size={15} /> Edit
-          </button>
-        ) : (
-          <div className="flex gap-2">
-            <button onClick={() => setEditing(false)} className="btn-secondary"><X size={15} /> Cancel</button>
-            <button onClick={handleSave} disabled={saving} className="btn-primary"><Save size={15} /> {saving ? 'Saving…' : 'Save'}</button>
+          <div className="relative shrink-0">
+            <LogoBadge logoUrl={franchise.co_logo} alphaCode={franchise.alpha_code} size={52} />
+            <button
+              onClick={() => logoRef.current?.click()}
+              disabled={logoUploading}
+              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors"
+              title="Upload logo"
+            >
+              <ImagePlus size={10} />
+            </button>
+            <input ref={logoRef} type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="hidden" onChange={handleLogoChange} />
           </div>
-        )}
+
+          <div className="min-w-0">
+            <h2 className="page-title truncate">{franchise.co_name}</h2>
+            <p className="text-sm text-slate-500 font-mono">{franchise.franchise_code}</p>
+            {logoUploading && <p className="text-xs text-primary">Uploading logo…</p>}
+            {logoError    && <p className="text-xs text-error">{logoError}</p>}
+          </div>
+        </div>
+
+        {/* Actions: Badge + Edit */}
+        <div className="flex items-center gap-2 shrink-0 sm:ml-0 pl-1 sm:pl-0">
+          <Badge value={franchise.status} />
+          {!editing ? (
+            <button onClick={() => setEditing(true)} className="btn-secondary">
+              <Edit3 size={15} /> Edit
+            </button>
+          ) : (
+            <div className="flex gap-2">
+              <button onClick={() => setEditing(false)} className="btn-secondary"><X size={15} /> Cancel</button>
+              <button onClick={handleSave} disabled={saving} className="btn-primary"><Save size={15} /> {saving ? 'Saving…' : 'Save'}</button>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -181,13 +186,14 @@ export default function FranchiseDetail() {
             {[
               ['Company Name', 'co_name'],
               ['Email', 'email_preferred'],
+              ['Address', 'address'],
               ['District Code', 'district_code'],
               ['Alpha Code', 'alpha_code'],
               ['Year-Month', 'year_month'],
             ].map(([label, key]) => (
               <div key={key} className="flex items-center gap-4">
                 <span className="w-36 text-slate-500 shrink-0">{label}</span>
-                {editing && ['co_name','email_preferred'].includes(key) ? (
+                {editing && ['co_name','email_preferred','address'].includes(key) ? (
                   <input className="input flex-1 py-1.5" value={form[key]||''} onChange={e => setForm(f=>({...f,[key]:e.target.value}))} />
                 ) : (
                   <span className="font-medium text-secondary">{franchise[key] || '—'}</span>

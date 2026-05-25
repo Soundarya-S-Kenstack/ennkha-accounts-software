@@ -122,8 +122,8 @@ export default function Invoices() {
         </Link>
       </div>
 
-      <div className="flex gap-3">
-        <select className="input w-44" value={payStatus} onChange={e => setPayStatus(e.target.value)}>
+      <div className="flex flex-wrap gap-3">
+        <select className="input w-full sm:w-44" value={payStatus} onChange={e => setPayStatus(e.target.value)}>
           {PAYMENT_STATUSES.map(s => (
             <option key={s} value={s}>{s ? s.charAt(0).toUpperCase()+s.slice(1) : 'All Status'}</option>
           ))}

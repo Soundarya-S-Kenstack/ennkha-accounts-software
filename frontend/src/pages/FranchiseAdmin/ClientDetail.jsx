@@ -9,8 +9,8 @@ const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
 
 function InfoRow({ label, value }) {
   return (
-    <div className="flex items-start gap-4 py-2 border-b border-slate-50 last:border-0">
-      <span className="w-36 text-xs text-slate-500 uppercase tracking-wide shrink-0 pt-0.5">{label}</span>
+    <div className="flex items-start gap-3 py-2 border-b border-slate-50 last:border-0">
+      <span className="w-24 sm:w-36 text-xs text-slate-500 uppercase tracking-wide shrink-0 pt-0.5">{label}</span>
       <span className="text-sm font-medium text-secondary break-all">{value || '—'}</span>
     </div>
   );
@@ -38,14 +38,16 @@ export default function ClientDetail() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <div className="flex items-center gap-4">
-        <Link to="/clients" className="btn-ghost py-2 px-3"><ArrowLeft size={16}/> Back</Link>
-        <div className="flex-1">
+      <div className="flex flex-wrap items-center gap-3">
+        <Link to="/clients" className="btn-ghost py-2 px-3 shrink-0"><ArrowLeft size={16}/> Back</Link>
+        <div className="flex-1 min-w-0">
           <h2 className="page-title">{client.name}</h2>
           <p className="text-sm font-mono text-slate-500">{client.client_ref_no}</p>
         </div>
-        <Link to={`/clients/${id}/edit`} className="btn-secondary"><Edit3 size={15}/> Edit</Link>
-        <Link to={`/invoices/new?client_id=${id}`} className="btn-primary"><Plus size={15}/> New Invoice</Link>
+        <div className="flex items-center gap-2 shrink-0">
+          <Link to={`/clients/${id}/edit`} className="btn-secondary"><Edit3 size={15}/> Edit</Link>
+          <Link to={`/invoices/new?client_id=${id}`} className="btn-primary"><Plus size={15}/> New Invoice</Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -60,8 +62,8 @@ export default function ClientDetail() {
           <InfoRow label="GST"           value={client.gst} />
           <InfoRow label="Mobile"        value={client.mobile} />
           <InfoRow label="Email"         value={client.email} />
-          <div className="flex items-start gap-4 py-2">
-            <span className="w-36 text-xs text-slate-500 uppercase tracking-wide shrink-0 pt-0.5">IT Password</span>
+          <div className="flex items-start gap-3 py-2">
+            <span className="w-24 sm:w-36 text-xs text-slate-500 uppercase tracking-wide shrink-0 pt-0.5">IT Password</span>
             <div className="flex items-center gap-2">
               <span className="text-sm font-mono text-secondary">
                 {showPw ? (client.it_password || '—') : (client.it_password ? '••••••••' : '—')}
@@ -101,6 +103,7 @@ export default function ClientDetail() {
           <h3 className="font-semibold text-secondary">Invoices ({history.invoices.length})</h3>
           <Link to={`/invoices/new?client_id=${id}`} className="btn-ghost text-xs py-1.5 px-3"><Plus size={13}/> New</Link>
         </div>
+        <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead><tr className="border-b border-outline bg-slate-50/60">
             {['Invoice No','Amount','Status','Due Date','Created'].map(h=>(
@@ -120,6 +123,7 @@ export default function ClientDetail() {
             {history.invoices.length===0 && <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-400">No invoices</td></tr>}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Quotations */}
@@ -128,6 +132,7 @@ export default function ClientDetail() {
           <h3 className="font-semibold text-secondary">Quotations ({history.quotations.length})</h3>
           <Link to={`/quotations/new?client_id=${id}`} className="btn-ghost text-xs py-1.5 px-3"><Plus size={13}/> New</Link>
         </div>
+        <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead><tr className="border-b border-outline bg-slate-50/60">
             {['Quotation No','Service','Amount','Status','Valid Until'].map(h=>(
@@ -147,6 +152,7 @@ export default function ClientDetail() {
             {history.quotations.length===0 && <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-400">No quotations</td></tr>}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

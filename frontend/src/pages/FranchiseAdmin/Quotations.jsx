@@ -80,8 +80,8 @@ export default function Quotations() {
         </Link>
       </div>
 
-      <div className="flex gap-3">
-        <select className="input w-44" value={status} onChange={e => setStatus(e.target.value)}>
+      <div className="flex flex-wrap gap-3">
+        <select className="input w-full sm:w-44" value={status} onChange={e => setStatus(e.target.value)}>
           {STATUS_OPTIONS.map(s => (
             <option key={s} value={s}>{s ? s.charAt(0).toUpperCase()+s.slice(1) : 'All Status'}</option>
           ))}

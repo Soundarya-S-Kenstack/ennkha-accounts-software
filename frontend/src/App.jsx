@@ -9,6 +9,9 @@ import Franchises from './pages/SuperAdmin/Franchises.jsx';
 import FranchiseDetail from './pages/SuperAdmin/FranchiseDetail.jsx';
 import Reports from './pages/SuperAdmin/Reports.jsx';
 import Users from './pages/SuperAdmin/Users.jsx';
+import SuperClients from './pages/SuperAdmin/Clients.jsx';
+import SuperClientForm from './pages/SuperAdmin/ClientForm.jsx';
+import SuperClientDetail from './pages/SuperAdmin/ClientDetail.jsx';
 import SuperInvoices from './pages/SuperAdmin/Invoices.jsx';
 import SuperInvoiceForm from './pages/SuperAdmin/InvoiceForm.jsx';
 import SuperQuotations from './pages/SuperAdmin/Quotations.jsx';
@@ -55,12 +58,22 @@ export default function App() {
             <Route path="dashboard"        element={<SuperAdminDashboard />} />
             <Route path="franchises"       element={<Franchises />} />
             <Route path="franchises/:id"   element={<FranchiseDetail />} />
+            <Route path="clients"              element={<Navigate to="/super/clients/my" replace />} />
+            <Route path="clients/my"           element={<SuperClients scope="my" />} />
+            <Route path="clients/franchise"    element={<SuperClients scope="franchise" />} />
+            <Route path="clients/new"          element={<SuperClientForm />} />
+            <Route path="clients/:id"          element={<SuperClientDetail />} />
+            <Route path="clients/:id/edit"     element={<SuperClientForm />} />
             <Route path="reports"          element={<Reports />} />
             <Route path="users"            element={<Users />} />
-            <Route path="invoices"              element={<SuperInvoices />} />
+            <Route path="invoices"              element={<Navigate to="/super/invoices/franchise" replace />} />
+            <Route path="invoices/my"           element={<SuperInvoices scope="my" />} />
+            <Route path="invoices/franchise"    element={<SuperInvoices scope="franchise" />} />
             <Route path="invoices/new"          element={<SuperInvoiceForm />} />
             <Route path="invoices/:id/edit"     element={<SuperInvoiceForm />} />
-            <Route path="quotations"            element={<SuperQuotations />} />
+            <Route path="quotations"            element={<Navigate to="/super/quotations/franchise" replace />} />
+            <Route path="quotations/my"         element={<SuperQuotations scope="my" />} />
+            <Route path="quotations/franchise"  element={<SuperQuotations scope="franchise" />} />
             <Route path="quotations/new"        element={<SuperQuotationForm />} />
             <Route path="quotations/:id/edit"   element={<SuperQuotationForm />} />
             <Route path="settings"              element={<SuperAdminSettings />} />
