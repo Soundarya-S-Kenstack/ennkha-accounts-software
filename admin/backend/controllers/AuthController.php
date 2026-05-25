@@ -14,6 +14,10 @@ class AuthController {
         return UPLOAD_URL_PREFIX . $tail;
     }
 
+    private static function brandingLogo(?string $companyLogo, ?string $avatarUrl = null): ?string {
+        return self::normalizeUploadUrl($companyLogo) ?? self::normalizeUploadUrl($avatarUrl);
+    }
+
     public static function login(): void {
         $data  = Request::body();
         $email = trim($data['email'] ?? '');
@@ -51,7 +55,7 @@ class AuthController {
                 'franchise_id'    => $user['franchise_id'],
                 'franchise_name'  => $user['co_name'],
                 'alpha_code'      => $user['alpha_code'],
-                'franchise_logo'  => self::normalizeUploadUrl($user['co_logo'] ?? null),
+                'franchise_logo'  => self::brandingLogo($user['co_logo'] ?? null, $user['avatar_url'] ?? null),
                 'avatar_url'      => $user['avatar_url'] ?? null,
             ],
         ], 'Login successful');
@@ -65,6 +69,7 @@ class AuthController {
         $data = $stmt->fetch();
         if (!$data) Response::error('User not found', 404);
         $data['co_logo'] = self::normalizeUploadUrl($data['co_logo'] ?? null);
+        $data['franchise_logo'] = self::brandingLogo($data['co_logo'] ?? null, $data['avatar_url'] ?? null);
         Response::success($data);
     }
 
@@ -105,7 +110,7 @@ class AuthController {
             'franchise_id'   => $profile['franchise_id'],
             'franchise_name' => $profile['co_name'],
             'alpha_code'     => $profile['alpha_code'],
-            'franchise_logo' => self::normalizeUploadUrl($profile['co_logo'] ?? null),
+            'franchise_logo' => self::brandingLogo($profile['co_logo'] ?? null, $profile['avatar_url'] ?? null),
             'avatar_url'     => $profile['avatar_url'] ?? null,
         ], 'Profile updated');
     }

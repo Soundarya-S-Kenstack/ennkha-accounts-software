@@ -24,8 +24,8 @@ export default function AppShell() {
     const iconEl = document.querySelector('link[rel="icon"]');
     if (!iconEl) return;
     const defaultHref = iconEl.getAttribute('href') || './logo_1.png';
-    iconEl.setAttribute('href', resolveAssetUrl(user?.franchise_logo, defaultHref));
-  }, [user?.franchise_logo]);
+    iconEl.setAttribute('href', resolveAssetUrl(user?.franchise_logo || user?.avatar_url, defaultHref));
+  }, [user?.franchise_logo, user?.avatar_url]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-surface">

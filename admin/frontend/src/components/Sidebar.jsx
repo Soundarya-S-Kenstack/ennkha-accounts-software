@@ -51,6 +51,13 @@ const franchiseNav = [
   { to: '/profile', icon: Settings, label: 'Settings' },
 ];
 
+function resolveLogoUrl(url) {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
+  if (url.startsWith('/')) return `${window.location.origin}${url}`;
+  return `${window.location.origin}/${url.replace(/^\.?\//, '')}`;
+}
+
 function NavItem({ to, icon: Icon, label }) {
   return (
     <NavLink
@@ -124,6 +131,8 @@ export default function Sidebar({ onClose }) {
   const { user, isSuperAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const navItems = isSuperAdmin ? superAdminNav : franchiseNav;
+  const [brandBroken, setBrandBroken] = useState(false);
+  const brandLogo = resolveLogoUrl(user?.franchise_logo || user?.avatar_url);
 
   const handleLogout = () => {
     logout();
@@ -136,7 +145,12 @@ export default function Sidebar({ onClose }) {
       <div className="p-5 border-b border-outline flex items-center justify-between gap-2">
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-white shadow-soft">
-            <img src={logo} alt="EnnKha logo" className="h-full w-full object-contain" />
+            <img
+              src={brandLogo && !brandBroken ? brandLogo : logo}
+              alt="Brand logo"
+              className="h-full w-full object-contain"
+              onError={() => setBrandBroken(true)}
+            />
           </div>
           <div className="min-w-0">
             <div className="font-bold text-secondary text-sm leading-tight truncate">EnnKha</div>

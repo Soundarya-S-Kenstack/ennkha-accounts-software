@@ -1,7 +1,17 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { api } from '../api/client.js';
 
 const AuthContext = createContext(null);
+
+function normalizeUser(profile) {
+  if (!profile) return null;
+  const franchiseLogo = profile.franchise_logo || profile.co_logo || profile.avatar_url || null;
+  return {
+    ...profile,
+    franchise_name: profile.franchise_name || profile.co_name || '',
+    franchise_logo: franchiseLogo,
+  };
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
@@ -21,9 +31,10 @@ export function AuthProvider({ children }) {
     }
 
     localStorage.setItem('ennkha_token', res.data.token);
-    localStorage.setItem('ennkha_user', JSON.stringify(res.data.user));
-    setUser(res.data.user);
-    return res.data.user;
+    const normalized = normalizeUser(res.data.user);
+    localStorage.setItem('ennkha_user', JSON.stringify(normalized));
+    setUser(normalized);
+    return normalized;
   }, []);
 
   const logout = useCallback(() => {
@@ -38,6 +49,23 @@ export function AuthProvider({ children }) {
       localStorage.setItem('ennkha_user', JSON.stringify(next));
       return next;
     });
+  }, []);
+
+  useEffect(() => {
+    const token = localStorage.getItem('ennkha_token');
+    if (!token || !user) return;
+
+    api.get('/auth/me')
+      .then(res => {
+        const normalized = normalizeUser(res?.data);
+        if (!normalized) return;
+        setUser(prev => {
+          const merged = { ...prev, ...normalized };
+          localStorage.setItem('ennkha_user', JSON.stringify(merged));
+          return merged;
+        });
+      })
+      .catch(() => {});
   }, []);
 
   const isSuperAdmin    = user?.role === 'super_admin';
