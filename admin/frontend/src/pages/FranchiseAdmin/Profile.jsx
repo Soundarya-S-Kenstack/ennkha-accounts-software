@@ -87,7 +87,7 @@ export default function Profile() {
           mobile_for_pay: d.mobile_for_pay ?? '',
         });
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false));
   }, [user.franchise_id]);
 
@@ -194,29 +194,8 @@ export default function Profile() {
               <div className="font-semibold text-secondary">{user.name}</div>
               <div className="text-sm text-slate-500 truncate">{user.email}</div>
               <div className="text-xs text-slate-400 mt-0.5 capitalize">{user.role?.replace('_', ' ')}</div>
-            </div>
-          </div>
-
-          <div className="w-px bg-outline hidden sm:block" />
-
-          <div className="flex items-center gap-4 flex-1 min-w-0">
-            <div className="relative shrink-0">
-              <LogoBadge logoUrl={logoUrl} alphaCode={franchise?.alpha_code} size={72} alt="Company logo" />
-              <button
-                onClick={() => logoRef.current?.click()}
-                disabled={logoUploading}
-                className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors"
-                title="Change company logo"
-              >
-                <ImagePlus size={11} />
-              </button>
-              <input ref={logoRef} type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="hidden" onChange={handleLogoChange} />
-            </div>
-            <div className="min-w-0">
-              <div className="font-semibold text-secondary">{franchise?.co_name}</div>
               <div className="text-xs text-slate-400 mt-0.5">Company logo</div>
               <div className="text-xs text-slate-400">Used across the app and documents</div>
-              {logoUploading && <div className="text-xs text-primary mt-1">Uploading...</div>}
             </div>
           </div>
 
