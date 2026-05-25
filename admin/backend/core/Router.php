@@ -9,9 +9,15 @@ class Router {
     public function dispatch(): void {
         $method = $_SERVER['REQUEST_METHOD'];
         $uri    = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-        $base   = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
-        $uri    = substr($uri, strlen($base)) ?: '/';
-        $uri    = preg_replace('/^\/api/', '', $uri);
+
+        if (strpos($uri, '/api/') !== false) {
+            $uri = '/' . ltrim(substr($uri, strpos($uri, '/api/') + 4), '/');
+        } else {
+            $base = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
+            $uri  = substr($uri, strlen($base)) ?: '/';
+        }
+
+        $uri = '/' . ltrim(preg_replace('/^\/api/', '', $uri), '/');
 
         foreach ($this->routes as $route) {
             $pattern = '#^' . preg_replace('#\{[^/]+\}#', '([^/]+)', $route['path']) . '$#';
