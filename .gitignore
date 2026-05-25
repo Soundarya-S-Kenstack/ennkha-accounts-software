@@ -1,0 +1,17 @@
+# ── Backend: sensitive config (DB credentials, secrets) ─────────────────────
+admin/backend/config/
+
+# ── Uploaded user files ──────────────────────────────────────────────────────
+admin/uploads/
+
+# ── Frontend: build output & dependencies ───────────────────────────────────
+admin/frontend/node_modules/
+admin/frontend/dist/
+
+# ── OS / editor noise ────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
