@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Save, Lock, Camera, ImagePlus } from 'lucide-react';
+import { BASE_URL } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
-
-const BASE_URL = '/api';
 
 async function uploadFile(endpoint, fieldName, file) {
   const token = localStorage.getItem('ennkha_token');

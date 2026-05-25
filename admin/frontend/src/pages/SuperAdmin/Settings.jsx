@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Lock, Mail, Save, ShieldCheck, UserRound } from 'lucide-react';
-import { api } from '../../api/client.js';
+import { api, BASE_URL } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
@@ -10,7 +10,7 @@ async function uploadAvatar(file) {
   const formData = new FormData();
   formData.append('avatar', file);
 
-  const response = await fetch('/api/users/me/avatar', {
+  const response = await fetch(`${BASE_URL}/users/me/avatar`, {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: formData,

@@ -1,7 +1,7 @@
-const BASE_URL = import.meta.env.DEV 
-  ? '/api' 
-  : window.location.origin + (window.location.pathname.includes('/admin') 
-      ? window.location.pathname.split('/admin')[0] + '/admin/api' 
+export const BASE_URL = import.meta.env.DEV
+  ? '/api'
+  : window.location.origin + (window.location.pathname.includes('/admin')
+      ? window.location.pathname.split('/admin')[0] + '/admin/api'
       : '/admin/api');
 
 export async function apiFetch(path, options = {}) {
