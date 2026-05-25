@@ -1,5 +1,19 @@
 <?php
 class FranchiseController {
+    private static function normalizeUploadUrl(?string $url): ?string {
+        $raw = trim((string)$url);
+        if ($raw === '') return null;
+
+        $path = parse_url($raw, PHP_URL_PATH) ?: $raw;
+        $path = str_replace('\\', '/', $path);
+        $rel  = ltrim($path, '/');
+        $pos  = strripos($rel, 'uploads/');
+        if ($pos === false) return $raw;
+
+        $tail = ltrim(substr($rel, $pos + strlen('uploads/')), '/');
+        return UPLOAD_URL_PREFIX . $tail;
+    }
+
     public static function index(): void {
         $user   = Middleware::requireAuth();
         Middleware::requireSuperAdmin($user);
@@ -34,6 +48,11 @@ class FranchiseController {
             FROM franchises f WHERE $whereStr ORDER BY f.id ASC LIMIT $limit OFFSET $offset");
         $stmt->execute($params);
         $rows = $stmt->fetchAll();
+        foreach ($rows as &$row) {
+            if (array_key_exists('co_logo', $row)) {
+                $row['co_logo'] = self::normalizeUploadUrl($row['co_logo'] ?? null);
+            }
+        }
 
         Response::paginated($rows, $total, $page, $limit);
     }
@@ -250,6 +269,10 @@ class FranchiseController {
         $db   = Database::getInstance();
         $stmt = $db->prepare('SELECT * FROM franchises WHERE id = ?');
         $stmt->execute([$id]);
-        return $stmt->fetch() ?: null;
+        $row = $stmt->fetch() ?: null;
+        if ($row) {
+            $row['co_logo'] = self::normalizeUploadUrl($row['co_logo'] ?? null);
+        }
+        return $row;
     }
 }

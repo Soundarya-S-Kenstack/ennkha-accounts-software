@@ -9,25 +9,39 @@ class PdfGenerator
 
     $logoPath = parse_url(trim($coLogo), PHP_URL_PATH) ?: trim($coLogo);
     $logoPath = str_replace('\\', '/', $logoPath);
-    $prefixes = [
-      rtrim(str_replace('\\', '/', UPLOAD_URL_PREFIX), '/') . '/',
-      '/uploads/',
-      'uploads/',
-    ];
-
     $rel = ltrim($logoPath, '/');
-    foreach ($prefixes as $prefix) {
-      $normalizedPrefix = ltrim($prefix, '/');
-      if (strpos($rel, $normalizedPrefix) === 0) {
-        $rel = substr($rel, strlen($normalizedPrefix));
-        break;
+
+    // Most robust path extraction: keep everything after the last "uploads/" marker.
+    $uploadsPos = strripos($rel, 'uploads/');
+    if ($uploadsPos !== false) {
+      $rel = substr($rel, $uploadsPos + strlen('uploads/'));
+    } else {
+      $prefixes = [
+        rtrim(str_replace('\\', '/', UPLOAD_URL_PREFIX), '/') . '/',
+        '/uploads/',
+        'uploads/',
+      ];
+      foreach ($prefixes as $prefix) {
+        $normalizedPrefix = ltrim($prefix, '/');
+        if (strpos($rel, $normalizedPrefix) === 0) {
+          $rel = substr($rel, strlen($normalizedPrefix));
+          break;
+        }
       }
     }
 
     $path = UPLOAD_PATH . ltrim($rel, '/');
     $path = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
-    if (!file_exists($path) || !is_readable($path))
-      return '';
+    if (!file_exists($path) || !is_readable($path)) {
+      // Fallback for legacy/odd URLs: try file basename inside uploads/logos.
+      $name = basename($logoPath);
+      if ($name === '' || $name === '.' || $name === '..')
+        return '';
+      $path = UPLOAD_PATH . 'logos/' . $name;
+      $path = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
+      if (!file_exists($path) || !is_readable($path))
+        return '';
+    }
     $mime = mime_content_type($path) ?: 'image/jpeg';
     return 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($path));
   }

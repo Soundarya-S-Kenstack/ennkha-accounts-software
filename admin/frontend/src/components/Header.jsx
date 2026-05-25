@@ -4,14 +4,22 @@ import { Menu } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getPageName } from './pageNames.js';
 
+function resolveLogoUrl(url) {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
+  if (url.startsWith('/')) return `${window.location.origin}${url}`;
+  return `${window.location.origin}/${url.replace(/^\.?\//, '')}`;
+}
+
 function FranchiseLogo({ user, size = 34 }) {
   const [broken, setBroken] = useState(false);
   const code = (user?.alpha_code || user?.name || 'U').toUpperCase().slice(0, 2);
+  const logoSrc = resolveLogoUrl(user?.franchise_logo);
 
-  if (user?.franchise_logo && !broken) {
+  if (logoSrc && !broken) {
     return (
       <img
-        src={user.franchise_logo}
+        src={logoSrc}
         alt={user.franchise_name}
         className="rounded-xl object-contain border border-slate-100 bg-white shrink-0"
         style={{ width: size, height: size }}

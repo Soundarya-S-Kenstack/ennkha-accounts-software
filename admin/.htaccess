@@ -13,12 +13,14 @@
     RewriteRule .* public/%1 [L]
 
     # 4. If it's a request to backend/ or uploads/, let them be served directly
-    RewriteCond %{REQUEST_URI} ^.*/admin/(backend|uploads)/
+    # Supports both /admin/... and root-level deployments.
+    RewriteCond %{REQUEST_URI} (^|.*/)(backend|uploads)/ [NC]
     RewriteRule .* - [L]
 
     # 5. For any client-side route, rewrite to public/index.html (HTML5 History API)
     # Exclude physical files, directories, and specific admin subdirectories
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_URI} !^.*/admin/(backend|uploads|public|frontend)
+    RewriteCond %{REQUEST_URI} !^/(backend|uploads|public|frontend)
     RewriteRule ^(.*)$ public/index.html [L]
 </IfModule>
