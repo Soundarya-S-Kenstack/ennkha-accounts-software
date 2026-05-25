@@ -42,10 +42,16 @@ function RootRedirect() {
   return <Navigate to={isSuperAdmin ? '/super/dashboard' : '/dashboard'} replace />;
 }
 
+const getBasename = () => {
+  return window.location.pathname.includes('/admin') 
+    ? window.location.pathname.split('/admin')[0] + '/admin'
+    : '';
+};
+
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={getBasename()}>
         <Routes>
           <Route path="/login" element={<Login />} />
 

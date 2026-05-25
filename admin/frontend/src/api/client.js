@@ -1,4 +1,8 @@
-const BASE_URL = '/api';
+const BASE_URL = import.meta.env.DEV 
+  ? '/api' 
+  : window.location.origin + (window.location.pathname.includes('/admin') 
+      ? window.location.pathname.split('/admin')[0] + '/admin/api' 
+      : '/admin/api');
 
 export async function apiFetch(path, options = {}) {
   const token = localStorage.getItem('ennkha_token');
@@ -23,7 +27,9 @@ export async function apiFetch(path, options = {}) {
   if (res.status === 401 && token) {
     localStorage.removeItem('ennkha_token');
     localStorage.removeItem('ennkha_user');
-    window.location.href = '/login';
+    window.location.href = window.location.pathname.includes('/admin')
+      ? window.location.pathname.split('/admin')[0] + '/admin/login'
+      : '/login';
     throw new Error('Session expired. Please log in again.');
   }
 
