@@ -51,6 +51,58 @@ class PdfGenerator
     return 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($path));
   }
 
+  private static function uploadImageDiskPath(?string $fileUrl, array $fallbackFolders = []): string
+  {
+    if (!$fileUrl)
+      return '';
+
+    $rawPath = parse_url(trim($fileUrl), PHP_URL_PATH) ?: trim($fileUrl);
+    $rawPath = str_replace('\\', '/', $rawPath);
+    $rel = ltrim($rawPath, '/');
+
+    $uploadsPos = strripos($rel, 'uploads/');
+    if ($uploadsPos !== false) {
+      $rel = substr($rel, $uploadsPos + strlen('uploads/'));
+    } else {
+      $prefixes = [
+        rtrim(str_replace('\\', '/', UPLOAD_URL_PREFIX), '/') . '/',
+        '/uploads/',
+        'uploads/',
+      ];
+      foreach ($prefixes as $prefix) {
+        $normalizedPrefix = ltrim($prefix, '/');
+        if (strpos($rel, $normalizedPrefix) === 0) {
+          $rel = substr($rel, strlen($normalizedPrefix));
+          break;
+        }
+      }
+    }
+
+    $path = UPLOAD_PATH . ltrim($rel, '/');
+    $path = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
+    if (file_exists($path) && is_readable($path)) {
+      return $path;
+    }
+
+    $name = basename($rawPath);
+    if ($name === '' || $name === '.' || $name === '..')
+      return '';
+    foreach ($fallbackFolders as $folder) {
+      $path = UPLOAD_PATH . trim($folder, '/\\') . '/' . $name;
+      $path = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
+      if (file_exists($path) && is_readable($path)) {
+        return $path;
+      }
+    }
+
+    return '';
+  }
+
+  private static function sealDiskPath(?string $sealUrl): string
+  {
+    return self::uploadImageDiskPath($sealUrl, ['seals', 'logos']);
+  }
+
   private static function logoDataUri(?string $coLogo): string
   {
     return self::uploadImageDataUri($coLogo, ['logos']);
@@ -125,6 +177,13 @@ class PdfGenerator
 
   private static function logoHtml(array $profile, bool $tcpdf = false): string
   {
+    if ($tcpdf) {
+      $logoPath = self::uploadImageDiskPath($profile['logo'] ?? null, ['logos']);
+      if ($logoPath) {
+        return '<img src="' . $logoPath . '" width="110" height="60">';
+      }
+    }
+
     $logoUri = self::logoDataUri($profile['logo'] ?? null);
     if ($logoUri) {
       return $tcpdf
@@ -141,6 +200,13 @@ class PdfGenerator
 
   private static function signatureSealHtml(array $profile, bool $tcpdf = false): string
   {
+    if ($tcpdf) {
+      $sealPath = self::sealDiskPath($profile['signed_seal'] ?? '');
+      if ($sealPath) {
+        return '<img src="' . $sealPath . '" width="90" height="45"><br/>';
+      }
+    }
+
     $sealUri = self::sealDataUri($profile['signed_seal'] ?? '');
     if (!$sealUri)
       return '';
@@ -554,9 +620,9 @@ class PdfGenerator
   <hr style="border:none; border-top:1px solid #000; margin:8px 0 8px 0;">
   <div style="text-align:center; font-size:10.5px; line-height:1.4; color:#000;">
     <div style="font-size:11.5px;">Franchise Partner:</div>
-    <div style="font-size:15px; font-weight:bold; margin:1px 0; text-transform:uppercase;">Ennkha Audit Firm</div>
-    <div style="font-style:italic; margin-bottom:1px; font-size:9.5px;">Accounting to Audit - Professionally at your service</div>
-    <div style="font-size:9.5px;">Plot No.28, Sri Venkateswara Nagar, Kottapattu, Tiruchirappalli - 620004</div>
+    <div style="font-size:15px; font-weight:bold; margin:1px 0; text-transform:uppercase;">' . self::e($profile['name']) . '</div>
+    <div style="font-style:italic; margin-bottom:1px; font-size:9.5px;">' . self::e($profile['tagline']) . '</div>
+    <div style="font-size:9.5px;">' . self::e($profile['address']) . '</div>
   </div>
 </div>
 
@@ -739,9 +805,9 @@ class PdfGenerator
   <hr style="border:none; border-top:1px solid #000; margin:8px 0 8px 0;">
   <div style="text-align:center; font-size:10.5px; line-height:1.4; color:#000;">
     <div style="font-size:11.5px;">Franchise Partner:</div>
-    <div style="font-size:15px; font-weight:bold; margin:1px 0; text-transform:uppercase;">Ennkha Audit Firm</div>
-    <div style="font-style:italic; margin-bottom:1px; font-size:9.5px;">Accounting to Audit - Professionally at your service</div>
-    <div style="font-size:9.5px;">Plot No.28, Sri Venkateswara Nagar, Kottapattu, Tiruchirappalli - 620004</div>
+    <div style="font-size:15px; font-weight:bold; margin:1px 0; text-transform:uppercase;">' . self::e($profile['name']) . '</div>
+    <div style="font-style:italic; margin-bottom:1px; font-size:9.5px;">' . self::e($profile['tagline']) . '</div>
+    <div style="font-size:9.5px;">' . self::e($profile['address']) . '</div>
   </div>
 </div>
 
@@ -961,9 +1027,9 @@ class PdfGenerator
       . '<hr height="0.8" style="border:none; background-color:#000000;"/>'
       . '<table width="100%" cellspacing="0" cellpadding="1" style="text-align:center; font-size:9px; line-height:1.3;">'
       . '<tr><td>Franchise Partner:</td></tr>'
-      . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">Ennkha Audit Firm</td></tr>'
-      . '<tr><td style="font-style:italic; font-size:8.5px;">Accounting to Audit - Professionally at your service</td></tr>'
-      . '<tr><td style="font-size:8px; color:#333333;">Plot No.28, Sri Venkateswara Nagar, Kottapattu, Tiruchirappalli - 620004</td></tr>'
+      . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">' . self::e($profile['name']) . '</td></tr>'
+      . '<tr><td style="font-style:italic; font-size:8.5px;">' . self::e($profile['tagline']) . '</td></tr>'
+      . '<tr><td style="font-size:8px; color:#333333;">' . self::e($profile['address']) . '</td></tr>'
       . '</table>';
 
     $pdf->writeHTML($headerHtml, true, false, true, false, '');
@@ -1135,9 +1201,9 @@ class PdfGenerator
       . '<hr height="0.8" style="border:none; background-color:#000000;"/>'
       . '<table width="100%" cellspacing="0" cellpadding="1" style="text-align:center; font-size:9px; line-height:1.3;">'
       . '<tr><td>Franchise Partner:</td></tr>'
-      . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">Ennkha Audit Firm</td></tr>'
-      . '<tr><td style="font-style:italic; font-size:8.5px;">Accounting to Audit - Professionally at your service</td></tr>'
-      . '<tr><td style="font-size:8px; color:#333333;">Plot No.28, Sri Venkateswara Nagar, Kottapattu, Tiruchirappalli - 620004</td></tr>'
+      . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">' . self::e($profile['name']) . '</td></tr>'
+      . '<tr><td style="font-style:italic; font-size:8.5px;">' . self::e($profile['tagline']) . '</td></tr>'
+      . '<tr><td style="font-size:8px; color:#333333;">' . self::e($profile['address']) . '</td></tr>'
       . '</table>';
 
     $pdf->writeHTML($headerHtml, true, false, true, false, '');
