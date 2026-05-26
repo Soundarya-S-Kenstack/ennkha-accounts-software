@@ -939,31 +939,31 @@ class PdfGenerator
 
     $bottomHtml = '<style>' . self::tcpdfCss() . '</style>'
       . '<table width="100%" cellspacing="0" cellpadding="0">'
-      . '  <tr><td height="10"></td></tr>'
-      . '  <tr>'
-      . '    <td width="60%" align="left" valign="top" style="line-height:1.4;">'
-      . '      <span style="font-weight:bold; font-size:9.5px;">Please make payment to the following Bank account:</span><br/>'
-      . '      <table width="100%" cellspacing="0" cellpadding="1" style="font-size:9px;">'
+      . '<tr><td height="10"></td></tr>'
+      . '<tr>'
+      . '<td width="60%" align="left" valign="top" style="line-height:1.4;">'
+      . '<span style="font-weight:bold; font-size:9.5px;">Please make payment to the following Bank account:</span><br/>'
+      . '<table width="100%" cellspacing="0" cellpadding="1" style="font-size:9px;">'
       . $bankRows
-      . '      </table>'
-      . '      ' . $termsHtml
-      . '    </td>'
-      . '    <td width="40%" valign="top" align="right" style="line-height:1.3;">'
-      . '      <span style="font-weight:bold; font-size:9.5px;">For ' . self::e($profile['name']) . '</span><br/>'
+      . '</table>'
+      . $termsHtml
+      . '</td>'
+      . '<td width="40%" valign="top" align="right" style="line-height:1.3;">'
+      . '<span style="font-weight:bold; font-size:9.5px;">For ' . self::e($profile['name']) . '</span><br/>'
       . $signatureSealHtml
-      . '      <span style="font-weight:bold; font-size:9.5px;">' . ($profile['signatory'] !== '' ? '(' . self::e($profile['signatory']) . ')' : '') . ' &nbsp;</span><br/>'
-      . '      <span style="font-size:8.5px;">' . self::e($profile['designation']) . ' &nbsp;</span>'
-      . '    </td>'
-      . '  </tr>'
+      . '<span style="font-weight:bold; font-size:9.5px;">' . ($profile['signatory'] !== '' ? '(' . self::e($profile['signatory']) . ')' : '') . ' &nbsp;</span><br/>'
+      . '<span style="font-size:8.5px;">' . self::e($profile['designation']) . ' &nbsp;</span>'
+      . '</td>'
+      . '</tr>'
       . '</table>';
 
     $footerHtml = '<style>' . self::tcpdfCss() . '</style>'
       . '<hr height="0.8" style="border:none; background-color:#000000;"/>'
       . '<table width="100%" cellspacing="0" cellpadding="1" style="text-align:center; font-size:9px; line-height:1.3;">'
-      . '  <tr><td>Franchise Partner:</td></tr>'
-      . '  <tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">Ennkha Audit Firm</td></tr>'
-      . '  <tr><td style="font-style:italic; font-size:8.5px;">Accounting to Audit - Professionally at your service</td></tr>'
-      . '  <tr><td style="font-size:8px; color:#333333;">Plot No.28, Sri Venkateswara Nagar, Kottapattu, Tiruchirappalli - 620004</td></tr>'
+      . '<tr><td>Franchise Partner:</td></tr>'
+      . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">Ennkha Audit Firm</td></tr>'
+      . '<tr><td style="font-style:italic; font-size:8.5px;">Accounting to Audit - Professionally at your service</td></tr>'
+      . '<tr><td style="font-size:8px; color:#333333;">Plot No.28, Sri Venkateswara Nagar, Kottapattu, Tiruchirappalli - 620004</td></tr>'
       . '</table>';
 
     $pdf->writeHTML($headerHtml, true, false, true, false, '');
@@ -1113,31 +1113,31 @@ class PdfGenerator
 
     $bottomHtml = '<style>' . self::tcpdfCss() . '</style>'
       . '<table width="100%" cellspacing="0" cellpadding="0">'
-      . '  <tr><td height="10"></td></tr>'
-      . '  <tr>'
-      . '    <td width="60%" align="left" valign="top" style="line-height:1.4;">'
-      . '      <span style="font-weight:bold; font-size:9.5px;">Please make payment to the following Bank account:</span><br/>'
-      . '      <table width="100%" cellspacing="0" cellpadding="1" style="font-size:9px;">'
+      . '<tr><td height="10"></td></tr>'
+      . '<tr>'
+      . '<td width="60%" align="left" valign="top" style="line-height:1.4;">'
+      . '<span style="font-weight:bold; font-size:9.5px;">Please make payment to the following Bank account:</span><br/>'
+      . '<table width="100%" cellspacing="0" cellpadding="1" style="font-size:9px;">'
       . $bankRows
-      . '      </table>'
-      . '      ' . $termsHtml
-      . '    </td>'
-      . '    <td width="40%" valign="top" align="right" style="line-height:1.3;">'
-      . '      <span style="font-weight:bold; font-size:9.5px;">For ' . self::e($profile['name']) . '</span><br/>'
+      . '</table>'
+      . $termsHtml
+      . '</td>'
+      . '<td width="40%" valign="top" align="right" style="line-height:1.3;">'
+      . '<span style="font-weight:bold; font-size:9.5px;">For ' . self::e($profile['name']) . '</span><br/>'
       . $signatureSealHtml
-      . '      <span style="font-weight:bold; font-size:9.5px;">' . ($profile['signatory'] !== '' ? '(' . self::e($profile['signatory']) . ')' : '') . ' &nbsp;</span><br/>'
-      . '      <span style="font-size:8.5px;">' . self::e($profile['designation']) . ' &nbsp;</span>'
-      . '    </td>'
-      . '  </tr>'
+      . '<span style="font-weight:bold; font-size:9.5px;">' . ($profile['signatory'] !== '' ? '(' . self::e($profile['signatory']) . ')' : '') . ' &nbsp;</span><br/>'
+      . '<span style="font-size:8.5px;">' . self::e($profile['designation']) . ' &nbsp;</span>'
+      . '</td>'
+      . '</tr>'
       . '</table>';
 
     $footerHtml = '<style>' . self::tcpdfCss() . '</style>'
       . '<hr height="0.8" style="border:none; background-color:#000000;"/>'
       . '<table width="100%" cellspacing="0" cellpadding="1" style="text-align:center; font-size:9px; line-height:1.3;">'
-      . '  <tr><td>Franchise Partner:</td></tr>'
-      . '  <tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">Ennkha Audit Firm</td></tr>'
-      . '  <tr><td style="font-style:italic; font-size:8.5px;">Accounting to Audit - Professionally at your service</td></tr>'
-      . '  <tr><td style="font-size:8px; color:#333333;">Plot No.28, Sri Venkateswara Nagar, Kottapattu, Tiruchirappalli - 620004</td></tr>'
+      . '<tr><td>Franchise Partner:</td></tr>'
+      . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">Ennkha Audit Firm</td></tr>'
+      . '<tr><td style="font-style:italic; font-size:8.5px;">Accounting to Audit - Professionally at your service</td></tr>'
+      . '<tr><td style="font-size:8px; color:#333333;">Plot No.28, Sri Venkateswara Nagar, Kottapattu, Tiruchirappalli - 620004</td></tr>'
       . '</table>';
 
     $pdf->writeHTML($headerHtml, true, false, true, false, '');
