@@ -95,18 +95,21 @@ class FranchiseController {
             Response::error('Image dimensions are too large', 422);
         }
 
-        $maxWidth = 1200;
-        $maxHeight = 1200;
-        $scale = min(1, $maxWidth / $width, $maxHeight / $height);
+        $canvasSize = 1200;
+        $padding = 80;
+        $maxContentSize = $canvasSize - ($padding * 2);
+        $scale = min(1, $maxContentSize / $width, $maxContentSize / $height);
         $targetWidth = max(1, (int) round($width * $scale));
         $targetHeight = max(1, (int) round($height * $scale));
+        $targetX = (int) floor(($canvasSize - $targetWidth) / 2);
+        $targetY = (int) floor(($canvasSize - $targetHeight) / 2);
 
-        $target = imagecreatetruecolor($targetWidth, $targetHeight);
+        $target = imagecreatetruecolor($canvasSize, $canvasSize);
         $white = imagecolorallocate($target, 255, 255, 255);
-        imagefilledrectangle($target, 0, 0, $targetWidth, $targetHeight, $white);
+        imagefilledrectangle($target, 0, 0, $canvasSize, $canvasSize, $white);
         imagealphablending($target, true);
 
-        imagecopyresampled($target, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
+        imagecopyresampled($target, $source, $targetX, $targetY, 0, 0, $targetWidth, $targetHeight, $width, $height);
 
         ob_start();
         $ok = imagewebp($target, null, 82);
@@ -190,6 +193,9 @@ class FranchiseController {
         $data = Request::body();
         $errors = self::validate($data);
         if ($errors) Response::error('Validation failed', 422, $errors);
+        if (!DistrictController::isValidCode((string) $data['district_code'])) {
+            Response::error('Select a valid district code', 422);
+        }
 
         $db = Database::getInstance();
 

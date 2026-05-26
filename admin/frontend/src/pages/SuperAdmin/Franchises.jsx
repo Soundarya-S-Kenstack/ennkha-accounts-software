@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Search, Building2, ExternalLink } from 'lucide-react';
 import { usePaginated } from '../../hooks/useApi.js';
+import { useDistrictCodes } from '../../hooks/useDistrictCodes.js';
 import { api } from '../../api/client.js';
 import DataTable from '../../components/DataTable.jsx';
 import Badge from '../../components/Badge.jsx';
 import Modal from '../../components/Modal.jsx';
 
 function FranchiseForm({ onSave, onClose }) {
+  const districts = useDistrictCodes();
   const [form, setForm] = useState({
     franchise_no: '', co_name: '', email_preferred: '',
     district_code: '', alpha_code: '', year_month: '0326',
@@ -53,7 +55,14 @@ function FranchiseForm({ onSave, onClose }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label">District Code</label>
-          <input className="input" placeholder="614" maxLength={3} value={form.district_code} onChange={e => set('district_code', e.target.value)} required />
+          <select className="input" value={form.district_code} onChange={e => set('district_code', e.target.value)} required>
+            <option value="">Select District</option>
+            {districts.map(d => (
+              <option key={d.state_code} value={d.state_code}>
+                {d.state_code} - {d.district}
+              </option>
+            ))}
+          </select>
         </div>
         <div>
           <label className="label">Year-Month (MMYY)</label>

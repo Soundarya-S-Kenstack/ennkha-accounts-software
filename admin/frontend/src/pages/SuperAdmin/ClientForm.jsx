@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save } from 'lucide-react';
 import { api } from '../../api/client.js';
+import { useDistrictCodes } from '../../hooks/useDistrictCodes.js';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
 
 const ORG_TYPES = ['Individual','HUF','Firm','BOI','AOP','Trust','Society','LLP','Company'];
@@ -27,6 +28,7 @@ export default function SuperAdminClientForm() {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = Boolean(id);
+  const districts = useDistrictCodes();
 
   const [form, setForm] = useState({
     name: '', type_of_org: 'Individual', date_of_birth: '',
@@ -133,7 +135,11 @@ export default function SuperAdminClientForm() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Field label="District">
-              <input className="input" value={form.district} onChange={e => set('district', e.target.value)} placeholder="Tiruchirappalli" />
+              <select className="input" value={form.district} onChange={e => set('district', e.target.value)}>
+                <option value="">Select District</option>
+                {districts.map(d => <option key={d.state_code} value={d.district}>{d.district}</option>)}
+                {form.district && !districts.some(d => d.district === form.district) && <option value={form.district}>{form.district}</option>}
+              </select>
             </Field>
             <Field label="State">
               <select className="input" value={form.state} onChange={e => set('state', e.target.value)}>

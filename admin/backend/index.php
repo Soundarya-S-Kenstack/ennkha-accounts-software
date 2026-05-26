@@ -23,6 +23,7 @@ require_once __DIR__ . '/utils/CodeGenerator.php';
 require_once __DIR__ . '/utils/BillingCalculator.php';
 require_once __DIR__ . '/utils/PdfGenerator.php';
 require_once __DIR__ . '/controllers/AuthController.php';
+require_once __DIR__ . '/controllers/DistrictController.php';
 require_once __DIR__ . '/controllers/FranchiseController.php';
 require_once __DIR__ . '/controllers/ClientController.php';
 require_once __DIR__ . '/controllers/QuotationController.php';
@@ -46,6 +47,9 @@ $router->add('POST', '/auth/login',           [AuthController::class, 'login']);
 $router->add('GET',  '/auth/me',              [AuthController::class, 'me']);
 $router->add('PUT',  '/auth/me',              [AuthController::class, 'updateMe']);
 $router->add('POST', '/auth/change-password', [AuthController::class, 'changePassword']);
+
+// District code lookup
+$router->add('GET',  '/district-codes',       [DistrictController::class, 'index']);
 
 // Franchises (super admin)
 $router->add('GET',  '/franchises',                      [FranchiseController::class, 'index']);

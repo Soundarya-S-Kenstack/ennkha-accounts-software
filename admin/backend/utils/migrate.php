@@ -1,9 +1,14 @@
 <?php
 require_once __DIR__ . '/../config/Config.php';
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../core/Middleware.php';
+require_once __DIR__ . '/../controllers/DistrictController.php';
 
 try {
     $db = Database::getInstance();
+
+    DistrictController::ensureSeeded();
+    echo "District code table seeded successfully.\n";
     
     $columns = [
         'address' => "ALTER TABLE franchises ADD COLUMN address TEXT NULL",
