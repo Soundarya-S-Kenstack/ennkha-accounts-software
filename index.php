@@ -7,7 +7,7 @@ $full_url = $protocol . $host . $_SERVER['REQUEST_URI'];
 $page_title = "EnnKha No.1 | Expert Auditing & Tax Solutions in Trichy";
 $page_description = "EnnKha No.1 is a premier Audit Firm in Tiruchirappalli specializing in Income Tax filings, GST registration & returns, MSME registration, NGO & Company incorporation, and Bookkeeping services.";
 $page_keywords = "Audit Firm, Tax Consultant, GST Registration, Income Tax Return E-Filing, Bookkeeping Tally, MSME Udyam, Company Registration Trichy, Trichy Audit Firm, Ennkha No.1";
-$share_image = $base_url . "logo.png";
+$share_image = $base_url . "og_share.png";
 ?>
 <!DOCTYPE html>
 <html lang="en">
