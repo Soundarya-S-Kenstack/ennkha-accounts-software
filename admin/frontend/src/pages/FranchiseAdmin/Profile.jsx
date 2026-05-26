@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Save, Lock, ImagePlus, Stamp } from 'lucide-react';
+import { Eye, EyeOff, Save, Lock, ImagePlus, Stamp } from 'lucide-react';
 import { BASE_URL } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
@@ -57,6 +57,9 @@ export default function Profile() {
   const [pwSaving, setPwSaving] = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
   const [sealUploading, setSealUploading] = useState(false);
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [msg, setMsg] = useState('');
   const [pwMsg, setPwMsg] = useState('');
   const [error, setError] = useState('');
@@ -297,15 +300,64 @@ export default function Profile() {
         {pwError && <div className="p-3 bg-red-50 text-red-700 text-sm rounded-xl border border-red-200">{pwError}</div>}
         <div>
           <label className="label">Current Password</label>
-          <input className="input" type="password" value={pwForm.current_password} onChange={e => setPw('current_password', e.target.value)} required />
+          <div className="relative">
+            <input
+              className="input pr-10"
+              type={showCurrent ? 'text' : 'password'}
+              value={pwForm.current_password}
+              onChange={e => setPw('current_password', e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowCurrent(s => !s)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
+              aria-label={showCurrent ? 'Hide password' : 'Show password'}
+            >
+              {showCurrent ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
         </div>
         <div>
           <label className="label">New Password</label>
-          <input className="input" type="password" value={pwForm.new_password} onChange={e => setPw('new_password', e.target.value)} required minLength={8} />
+          <div className="relative">
+            <input
+              className="input pr-10"
+              type={showNew ? 'text' : 'password'}
+              value={pwForm.new_password}
+              onChange={e => setPw('new_password', e.target.value)}
+              required
+              minLength={8}
+            />
+            <button
+              type="button"
+              onClick={() => setShowNew(s => !s)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
+              aria-label={showNew ? 'Hide password' : 'Show password'}
+            >
+              {showNew ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
         </div>
         <div>
           <label className="label">Confirm New Password</label>
-          <input className="input" type="password" value={pwForm.confirm_password} onChange={e => setPw('confirm_password', e.target.value)} required />
+          <div className="relative">
+            <input
+              className="input pr-10"
+              type={showConfirm ? 'text' : 'password'}
+              value={pwForm.confirm_password}
+              onChange={e => setPw('confirm_password', e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirm(s => !s)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
+              aria-label={showConfirm ? 'Hide password' : 'Show password'}
+            >
+              {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
         </div>
         <button type="submit" disabled={pwSaving} className="btn-primary">
           <Lock size={15} /> {pwSaving ? 'Changing...' : 'Change Password'}

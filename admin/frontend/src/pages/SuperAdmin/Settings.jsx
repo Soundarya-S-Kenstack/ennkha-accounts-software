@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Lock, Mail, Save, ShieldCheck, Stamp, UserRound } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, Save, ShieldCheck, Stamp, UserRound } from 'lucide-react';
 import { api, BASE_URL } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Avatar from '../../components/Avatar.jsx';
@@ -33,6 +33,9 @@ export default function SuperAdminSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [passwordSaving, setPasswordSaving] = useState(false);
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
   const [sealUploading, setSealUploading] = useState(false);
   const [logoUrl, setLogoUrl] = useState('');
@@ -270,16 +273,68 @@ export default function SuperAdminSettings() {
         {passwordError && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{passwordError}</div>}
         <div>
           <label className="label" htmlFor="current-password">Current Password</label>
-          <input id="current-password" className="input" type="password" value={passwords.current_password} onChange={e => setPasswordField('current_password', e.target.value)} required />
+          <div className="relative">
+            <input
+              id="current-password"
+              className="input pr-10"
+              type={showCurrent ? 'text' : 'password'}
+              value={passwords.current_password}
+              onChange={e => setPasswordField('current_password', e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowCurrent(s => !s)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
+              aria-label={showCurrent ? 'Hide password' : 'Show password'}
+            >
+              {showCurrent ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="new-password">New Password</label>
-            <input id="new-password" className="input" type="password" value={passwords.new_password} onChange={e => setPasswordField('new_password', e.target.value)} required minLength={8} />
+            <div className="relative">
+              <input
+                id="new-password"
+                className="input pr-10"
+                type={showNew ? 'text' : 'password'}
+                value={passwords.new_password}
+                onChange={e => setPasswordField('new_password', e.target.value)}
+                required
+                minLength={8}
+              />
+              <button
+                type="button"
+                onClick={() => setShowNew(s => !s)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
+                aria-label={showNew ? 'Hide password' : 'Show password'}
+              >
+                {showNew ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
           <div>
             <label className="label" htmlFor="confirm-password">Confirm New Password</label>
-            <input id="confirm-password" className="input" type="password" value={passwords.confirm_password} onChange={e => setPasswordField('confirm_password', e.target.value)} required />
+            <div className="relative">
+              <input
+                id="confirm-password"
+                className="input pr-10"
+                type={showConfirm ? 'text' : 'password'}
+                value={passwords.confirm_password}
+                onChange={e => setPasswordField('confirm_password', e.target.value)}
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirm(s => !s)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
+                aria-label={showConfirm ? 'Hide password' : 'Show password'}
+              >
+                {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
         </div>
         <button type="submit" disabled={passwordSaving} className="btn-primary">
