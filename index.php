@@ -87,6 +87,12 @@
                         Contact Us
                     </a>
                 </li>
+                <li>
+                    <a href="admin/" class="nav-cta" style="background:transparent;border:1px solid currentColor;opacity:0.7;">
+                        <i class="fas fa-lock" style="font-size:12px;"></i>
+                        Admin Login
+                    </a>
+                </li>
             </ul>
 
             <!-- Hamburger -->
@@ -410,6 +416,7 @@
                     <li><a href="#about">About Us</a></li>
                     <li><a href="#services">Services</a></li>
                     <li><a href="#contact">Contact Us</a></li>
+                    <li><a href="admin/">Admin Login</a></li>
                 </ul>
             </div>
             <div class="footer-contact">
