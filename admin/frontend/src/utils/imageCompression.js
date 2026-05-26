@@ -33,8 +33,8 @@ export async function compressImageToWebp(file, options = {}) {
     throw new Error('Upload JPG, PNG, or WebP images only.');
   }
 
-  const canvasSize = options.canvasSize ?? 1200;
-  const padding = options.padding ?? 80;
+  const canvasSize = options.canvasSize ?? 594;
+  const padding = options.padding ?? 0;
   const maxContentSize = canvasSize - (padding * 2);
   const quality = options.quality ?? 0.82;
   const image = await loadImage(file);

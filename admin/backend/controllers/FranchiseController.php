@@ -95,8 +95,8 @@ class FranchiseController {
             Response::error('Image dimensions are too large', 422);
         }
 
-        $canvasSize = 1200;
-        $padding = 80;
+        $canvasSize = 594;
+        $padding = 0;
         $maxContentSize = $canvasSize - ($padding * 2);
         $scale = min(1, $maxContentSize / $width, $maxContentSize / $height);
         $targetWidth = max(1, (int) round($width * $scale));

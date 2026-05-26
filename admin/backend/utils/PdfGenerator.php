@@ -195,7 +195,7 @@ class PdfGenerator
     if ($tcpdf) {
       $logoPath = self::uploadImageDiskPath($profile['logo'] ?? null, ['logos']);
       if ($logoPath) {
-        return '<img src="' . $logoPath . '" width="110" height="60">';
+        return '<img src="' . $logoPath . '" width="64" height="64">';
       }
     }
 
@@ -203,8 +203,8 @@ class PdfGenerator
       ?: self::logoDataUri($profile['logo'] ?? null);
     if ($logoUri) {
       return $tcpdf
-        ? '<img src="' . $logoUri . '" width="110" height="60">'
-        : '<img src="' . $logoUri . '" style="max-height:80px; max-width:140px; display:block;">';
+        ? '<img src="' . $logoUri . '" width="64" height="64">'
+        : '<img src="' . $logoUri . '" style="max-height:80px; max-width:80px; display:block;">';
     }
 
     $style = 'font-size:24px;font-weight:bold;color:' . self::e($profile['color']) . ';';
@@ -219,7 +219,7 @@ class PdfGenerator
     if ($tcpdf) {
       $sealPath = self::sealDiskPath($profile['signed_seal'] ?? '');
       if ($sealPath) {
-        return '<img src="' . $sealPath . '" width="90" height="45"><br/>';
+        return '<img src="' . $sealPath . '" width="64" height="64"><br/>';
       }
     }
 
@@ -229,10 +229,10 @@ class PdfGenerator
       return '';
 
     if ($tcpdf) {
-      return '<img src="' . $sealUri . '" width="90" height="45"><br/>';
+      return '<img src="' . $sealUri . '" width="64" height="64"><br/>';
     }
 
-    return '<div style="margin-bottom:8px;"><img src="' . $sealUri . '" style="max-height:60px; max-width:120px; display:inline-block;"></div>';
+    return '<div style="margin-bottom:8px;"><img src="' . $sealUri . '" style="max-height:70px; max-width:70px; display:inline-block;"></div>';
   }
 
   private static function contactLineHtml(array $profile, bool $tcpdf = false): string
