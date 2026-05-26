@@ -1,10 +1,90 @@
+<?php
+// Dynamically calculate absolute URLs for SEO and Social Media sharing
+$protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || $_SERVER['SERVER_PORT'] == 443) ? "https://" : "http://";
+$host = $_SERVER['HTTP_HOST'];
+$base_url = $protocol . $host . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\') . '/';
+$full_url = $protocol . $host . $_SERVER['REQUEST_URI'];
+$page_title = "EnnKha No.1 | Expert Auditing & Tax Solutions in Trichy";
+$page_description = "EnnKha No.1 is a premier Audit Firm in Tiruchirappalli specializing in Income Tax filings, GST registration & returns, MSME registration, NGO & Company incorporation, and Bookkeeping services.";
+$page_keywords = "Audit Firm, Tax Consultant, GST Registration, Income Tax Return E-Filing, Bookkeeping Tally, MSME Udyam, Company Registration Trichy, Trichy Audit Firm, Ennkha No.1";
+$share_image = $base_url . "logo.png";
+?>
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EnnKha No.1| Expert Auditing Solutions</title>
+    <title><?php echo $page_title; ?></title>
+    
+    <!-- Standard SEO Meta Tags -->
+    <meta name="description" content="<?php echo $page_description; ?>">
+    <meta name="keywords" content="<?php echo $page_keywords; ?>">
+    <meta name="author" content="EnnKha No.1">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="<?php echo $base_url; ?>">
+
+    <!-- Open Graph / Facebook / WhatsApp Meta Tags -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="<?php echo $full_url; ?>">
+    <meta property="og:title" content="<?php echo $page_title; ?>">
+    <meta property="og:description" content="<?php echo $page_description; ?>">
+    <meta property="og:image" content="<?php echo $share_image; ?>">
+    <meta property="og:image:secure_url" content="<?php echo $share_image; ?>">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="300">
+    <meta property="og:image:height" content="300">
+    <meta property="og:site_name" content="EnnKha No.1 Audit Firm">
+
+    <!-- Twitter Card Meta Tags -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="<?php echo $page_title; ?>">
+    <meta name="twitter:description" content="<?php echo $page_description; ?>">
+    <meta name="twitter:image" content="<?php echo $share_image; ?>">
+
+    <!-- Schema.org JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "EnnKha No.1 Audit Firm",
+      "image": "<?php echo $share_image; ?>",
+      "@id": "<?php echo $base_url; ?>#localbusiness",
+      "url": "<?php echo $base_url; ?>",
+      "telephone": "+918300258645",
+      "priceRange": "$$",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "No. 28, Street No.3, Sri Venkateswara Nagar, Kottapattu",
+        "addressLocality": "Tiruchirappalli",
+        "addressRegion": "Tamil Nadu",
+        "postalCode": "620004",
+        "addressCountry": "IN"
+      },
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": 10.7878,
+        "longitude": 78.7186
+      },
+      "openingHoursSpecification": {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday"
+        ],
+        "opens": "09:00",
+        "closes": "18:00"
+      },
+      "sameAs": [
+        "https://www.facebook.com",
+        "https://www.instagram.com"
+      ]
+    }
+    </script>
     <link rel="stylesheet" href="styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:slnt,wght@-10..0,100..900&display=swap" rel="stylesheet">
     <link
