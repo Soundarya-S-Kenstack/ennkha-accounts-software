@@ -95,21 +95,15 @@ class FranchiseController {
             Response::error('Image dimensions are too large', 422);
         }
 
-        $canvasSize = 594;
-        $padding = 0;
-        $maxContentSize = $canvasSize - ($padding * 2);
-        $scale = min(1, $maxContentSize / $width, $maxContentSize / $height);
-        $targetWidth = max(1, (int) round($width * $scale));
-        $targetHeight = max(1, (int) round($height * $scale));
-        $targetX = (int) floor(($canvasSize - $targetWidth) / 2);
-        $targetY = (int) floor(($canvasSize - $targetHeight) / 2);
+        $targetWidth = $width;
+        $targetHeight = $height;
 
-        $target = imagecreatetruecolor($canvasSize, $canvasSize);
+        $target = imagecreatetruecolor($targetWidth, $targetHeight);
         $white = imagecolorallocate($target, 255, 255, 255);
-        imagefilledrectangle($target, 0, 0, $canvasSize, $canvasSize, $white);
+        imagefilledrectangle($target, 0, 0, $targetWidth, $targetHeight, $white);
         imagealphablending($target, true);
 
-        imagecopyresampled($target, $source, $targetX, $targetY, 0, 0, $targetWidth, $targetHeight, $width, $height);
+        imagecopyresampled($target, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
 
         ob_start();
         $ok = imagewebp($target, null, 82);

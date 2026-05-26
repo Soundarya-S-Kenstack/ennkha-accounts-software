@@ -33,28 +33,22 @@ export async function compressImageToWebp(file, options = {}) {
     throw new Error('Upload JPG, PNG, or WebP images only.');
   }
 
-  const canvasSize = options.canvasSize ?? 594;
-  const padding = options.padding ?? 0;
-  const maxContentSize = canvasSize - (padding * 2);
   const quality = options.quality ?? 0.82;
   const image = await loadImage(file);
 
-  const scale = Math.min(1, maxContentSize / image.naturalWidth, maxContentSize / image.naturalHeight);
-  const width = Math.max(1, Math.round(image.naturalWidth * scale));
-  const height = Math.max(1, Math.round(image.naturalHeight * scale));
-  const x = Math.floor((canvasSize - width) / 2);
-  const y = Math.floor((canvasSize - height) / 2);
+  const width = image.naturalWidth;
+  const height = image.naturalHeight;
 
   const canvas = document.createElement('canvas');
-  canvas.width = canvasSize;
-  canvas.height = canvasSize;
+  canvas.width = width;
+  canvas.height = height;
 
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Could not prepare image compression');
 
   context.fillStyle = '#ffffff';
-  context.fillRect(0, 0, canvasSize, canvasSize);
-  context.drawImage(image, x, y, width, height);
+  context.fillRect(0, 0, width, height);
+  context.drawImage(image, 0, 0, width, height);
 
   const blob = await canvasToWebp(canvas, quality);
   const filename = file.name.replace(/\.[^.]+$/, '') + '.webp';

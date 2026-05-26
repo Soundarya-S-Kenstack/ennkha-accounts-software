@@ -27,7 +27,7 @@ function LogoBadge({ logoUrl, alphaCode, size = 80, alt = 'Image' }) {
       <img
         src={logoUrl}
         alt={alt}
-        className="rounded-xl object-contain border border-outline bg-white"
+        className="rounded-xl object-cover border border-outline bg-white"
         style={{ width: size, height: size }}
         onError={() => setBroken(true)}
       />
