@@ -4,11 +4,13 @@ import { api, BASE_URL } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
+import { compressImageToWebp } from '../../utils/imageCompression.js';
 
 async function uploadFile(endpoint, fieldName, file) {
   const token = localStorage.getItem('ennkha_token');
+  const optimizedFile = await compressImageToWebp(file);
   const fd = new FormData();
-  fd.append(fieldName, file);
+  fd.append(fieldName, optimizedFile);
   const res = await fetch(`${BASE_URL}${endpoint}`, {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -181,7 +183,7 @@ export default function SuperAdminSettings() {
               <input
                 ref={logoRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                accept="image/jpeg,image/png,image/webp"
                 className="hidden"
                 onChange={handleLogoChange}
               />
@@ -220,7 +222,7 @@ export default function SuperAdminSettings() {
               <input
                 ref={sealRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                accept="image/jpeg,image/png,image/webp"
                 className="hidden"
                 onChange={handleSealChange}
               />

@@ -16,6 +16,10 @@ try {
         'bank_name' => "ALTER TABLE franchises ADD COLUMN bank_name VARCHAR(100) NULL",
         'upi_id' => "ALTER TABLE franchises ADD COLUMN upi_id VARCHAR(100) NULL",
         'account_holder_name' => "ALTER TABLE franchises ADD COLUMN account_holder_name VARCHAR(100) NULL",
+        'co_logo_blob' => "ALTER TABLE franchises ADD COLUMN co_logo_blob MEDIUMBLOB NULL",
+        'co_logo_mime' => "ALTER TABLE franchises ADD COLUMN co_logo_mime VARCHAR(100) NULL",
+        'signed_seal_blob' => "ALTER TABLE franchises ADD COLUMN signed_seal_blob MEDIUMBLOB NULL",
+        'signed_seal_mime' => "ALTER TABLE franchises ADD COLUMN signed_seal_mime VARCHAR(100) NULL",
     ];
 
     foreach ($columns as $column => $sql) {

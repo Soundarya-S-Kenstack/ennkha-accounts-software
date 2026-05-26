@@ -3,11 +3,13 @@ import { Eye, EyeOff, Save, Lock, ImagePlus, Stamp } from 'lucide-react';
 import { BASE_URL } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
+import { compressImageToWebp } from '../../utils/imageCompression.js';
 
 async function uploadFile(endpoint, fieldName, file) {
   const token = localStorage.getItem('ennkha_token');
+  const optimizedFile = await compressImageToWebp(file);
   const fd = new FormData();
-  fd.append(fieldName, file);
+  fd.append(fieldName, optimizedFile);
   const res = await fetch(`${BASE_URL}${endpoint}`, {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -203,7 +205,7 @@ export default function Profile() {
               >
                 <Stamp size={11} />
               </button>
-              <input ref={logoRef} type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="hidden" onChange={handleLogoChange} />
+              <input ref={logoRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleLogoChange} />
             </div>
             <div className="min-w-0">
               <div className="font-semibold text-secondary">{user.name}</div>
@@ -229,7 +231,7 @@ export default function Profile() {
               >
                 <Stamp size={11} />
               </button>
-              <input ref={sealRef} type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="hidden" onChange={handleSealChange} />
+              <input ref={sealRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleSealChange} />
             </div>
             <div className="min-w-0">
               <div className="font-semibold text-secondary">Signed Seal</div>

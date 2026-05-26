@@ -51,6 +51,17 @@ class PdfGenerator
     return 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($path));
   }
 
+  private static function imageDataUriFromBlob($imageData, ?string $mime): string
+  {
+    if (is_resource($imageData)) {
+      $imageData = stream_get_contents($imageData);
+    }
+    if (!is_string($imageData) || $imageData === '') {
+      return '';
+    }
+    return 'data:' . ($mime ?: 'image/png') . ';base64,' . base64_encode($imageData);
+  }
+
   private static function uploadImageDiskPath(?string $fileUrl, array $fallbackFolders = []): string
   {
     if (!$fileUrl)
@@ -161,6 +172,8 @@ class PdfGenerator
     return [
       'name' => $name ?: 'Franchise',
       'logo' => self::firstValue($fr, ['co_logo', 'logo_url']),
+      'logo_blob' => $fr['co_logo_blob'] ?? null,
+      'logo_mime' => $fr['co_logo_mime'] ?? null,
       'address' => self::firstValue($fr, ['address']),
       'gstin' => self::firstValue($fr, ['gstin', 'gst_no', 'gst_number', 'gst']),
       'email' => self::firstValue($fr, ['email_preferred', 'email']),
@@ -172,6 +185,8 @@ class PdfGenerator
       'signatory' => self::firstValue($fr, ['authorised_signatory', 'authorized_signatory', 'contact_person']),
       'designation' => self::firstValue($fr, ['signatory_designation', 'designation']) ?: 'Authorised Signatory',
       'signed_seal' => self::firstValue($fr, ['signed_seal', 'seal_url']),
+      'signed_seal_blob' => $fr['signed_seal_blob'] ?? null,
+      'signed_seal_mime' => $fr['signed_seal_mime'] ?? null,
     ];
   }
 
@@ -184,7 +199,8 @@ class PdfGenerator
       }
     }
 
-    $logoUri = self::logoDataUri($profile['logo'] ?? null);
+    $logoUri = self::imageDataUriFromBlob($profile['logo_blob'] ?? null, $profile['logo_mime'] ?? null)
+      ?: self::logoDataUri($profile['logo'] ?? null);
     if ($logoUri) {
       return $tcpdf
         ? '<img src="' . $logoUri . '" width="110" height="60">'
@@ -207,7 +223,8 @@ class PdfGenerator
       }
     }
 
-    $sealUri = self::sealDataUri($profile['signed_seal'] ?? '');
+    $sealUri = self::imageDataUriFromBlob($profile['signed_seal_blob'] ?? null, $profile['signed_seal_mime'] ?? null)
+      ?: self::sealDataUri($profile['signed_seal'] ?? '');
     if (!$sealUri)
       return '';
 

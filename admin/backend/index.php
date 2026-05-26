@@ -55,6 +55,7 @@ $router->add('GET',  '/franchises/{id}',                 [FranchiseController::c
 $router->add('PUT',  '/franchises/{id}',                 [FranchiseController::class, 'update']);
 $router->add('POST', '/franchises/{id}/logo',            [FranchiseController::class, 'uploadLogo']);
 $router->add('POST', '/franchises/{id}/seal',            [FranchiseController::class, 'uploadSeal']);
+$router->add('GET',  '/franchises/{id}/{type}/image',    [FranchiseController::class, 'brandingImage']);
 $router->add('DELETE','/franchises/{id}',                [FranchiseController::class, 'destroy']);
 $router->add('GET',  '/franchises/{id}/users',           [FranchiseController::class, 'users']);
 $router->add('POST', '/franchises/{id}/users',           [FranchiseController::class, 'createUser']);

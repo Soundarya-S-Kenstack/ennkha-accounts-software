@@ -6,6 +6,7 @@ import StatCard from '../../components/StatCard.jsx';
 import Badge from '../../components/Badge.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
 import Modal from '../../components/Modal.jsx';
+import { compressImageToWebp } from '../../utils/imageCompression.js';
 
 function LogoBadge({ logoUrl, alphaCode, size = 64 }) {
   const [broken, setBroken] = useState(false);
@@ -113,7 +114,7 @@ export default function FranchiseDetail() {
     try {
       const token = localStorage.getItem('ennkha_token');
       const fd = new FormData();
-      fd.append('logo', file);
+      fd.append('logo', await compressImageToWebp(file));
       const res = await fetch(`/api/franchises/${id}/logo`, {
         method: 'POST',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -133,7 +134,7 @@ export default function FranchiseDetail() {
     try {
       const token = localStorage.getItem('ennkha_token');
       const fd = new FormData();
-      fd.append('seal', file);
+      fd.append('seal', await compressImageToWebp(file));
       const res = await fetch(`/api/franchises/${id}/seal`, {
         method: 'POST',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -168,7 +169,7 @@ export default function FranchiseDetail() {
             >
               <ImagePlus size={10} />
             </button>
-            <input ref={logoRef} type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="hidden" onChange={handleLogoChange} />
+            <input ref={logoRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleLogoChange} />
           </div>
 
           <div className="relative shrink-0">
@@ -181,7 +182,7 @@ export default function FranchiseDetail() {
             >
               <Stamp size={10} />
             </button>
-            <input ref={sealRef} type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" className="hidden" onChange={handleSealChange} />
+            <input ref={sealRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleSealChange} />
           </div>
 
           <div className="min-w-0">

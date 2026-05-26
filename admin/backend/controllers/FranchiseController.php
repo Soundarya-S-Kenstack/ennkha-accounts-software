@@ -1,5 +1,53 @@
 <?php
 class FranchiseController {
+    private static ?array $franchiseColumns = null;
+
+    private static function franchiseColumns(): array {
+        if (self::$franchiseColumns !== null) return self::$franchiseColumns;
+
+        $db = Database::getInstance();
+        $stmt = $db->query('SHOW COLUMNS FROM franchises');
+        self::$franchiseColumns = array_map(static fn($row) => $row['Field'], $stmt->fetchAll());
+        return self::$franchiseColumns;
+    }
+
+    private static function franchiseSelectColumns(string $alias = ''): string {
+        $excluded = [
+            'co_logo_blob',
+            'co_logo_mime',
+            'signed_seal_blob',
+            'signed_seal_mime',
+        ];
+        $prefix = $alias !== '' ? $alias . '.' : '';
+        $columns = array_filter(self::franchiseColumns(), static fn($column) => !in_array($column, $excluded, true));
+        return implode(', ', array_map(static fn($column) => $prefix . '`' . $column . '`', $columns));
+    }
+
+    private static function ensureBrandingColumns(): void {
+        $db = Database::getInstance();
+        $columns = self::franchiseColumns();
+        $definitions = [
+            'co_logo_blob' => 'MEDIUMBLOB NULL',
+            'co_logo_mime' => 'VARCHAR(100) NULL',
+            'signed_seal_blob' => 'MEDIUMBLOB NULL',
+            'signed_seal_mime' => 'VARCHAR(100) NULL',
+        ];
+
+        foreach ($definitions as $column => $definition) {
+            if (!in_array($column, $columns, true)) {
+                $db->exec("ALTER TABLE franchises ADD COLUMN `$column` $definition");
+            }
+        }
+        self::$franchiseColumns = null;
+    }
+
+    private static function apiImageUrl(int $id, string $type): string {
+        $uri = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
+        $apiPos = strpos($uri, '/api/');
+        $base = $apiPos !== false ? substr($uri, 0, $apiPos + 4) : '/api';
+        return rtrim($base, '/') . '/franchises/' . $id . '/' . $type . '/image?v=' . time();
+    }
+
     private static function normalizeUploadUrl(?string $url): ?string {
         $raw = trim((string)$url);
         if ($raw === '') return null;
@@ -12,6 +60,70 @@ class FranchiseController {
 
         $tail = ltrim(substr($rel, $pos + strlen('uploads/')), '/');
         return UPLOAD_URL_PREFIX . $tail;
+    }
+
+    private static function compressedWebpUpload(array $file): array {
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            Response::error('Upload failed', 422);
+        }
+
+        $allowed = ['image/jpeg', 'image/png', 'image/webp'];
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = finfo_file($finfo, $file['tmp_name']);
+        finfo_close($finfo);
+
+        if (!in_array($mime, $allowed, true)) {
+            Response::error('Invalid file type. Upload JPG, PNG, or WebP.', 422);
+        }
+        if (($file['size'] ?? 0) > 2 * 1024 * 1024) {
+            Response::error('File too large (max 2MB)', 422);
+        }
+        if (!function_exists('imagecreatefromstring') || !function_exists('imagewebp')) {
+            Response::error('Image compression requires PHP GD with WebP support enabled.', 500);
+        }
+
+        $sourceBytes = file_get_contents($file['tmp_name']);
+        if ($sourceBytes === false) Response::error('Upload failed', 500);
+
+        $source = @imagecreatefromstring($sourceBytes);
+        if (!$source) Response::error('Could not read image', 422);
+
+        $width = imagesx($source);
+        $height = imagesy($source);
+        if ($width < 1 || $height < 1 || ($width * $height) > 25000000) {
+            imagedestroy($source);
+            Response::error('Image dimensions are too large', 422);
+        }
+
+        $maxWidth = 1200;
+        $maxHeight = 1200;
+        $scale = min(1, $maxWidth / $width, $maxHeight / $height);
+        $targetWidth = max(1, (int) round($width * $scale));
+        $targetHeight = max(1, (int) round($height * $scale));
+
+        $target = imagecreatetruecolor($targetWidth, $targetHeight);
+        imagealphablending($target, false);
+        imagesavealpha($target, true);
+        $transparent = imagecolorallocatealpha($target, 0, 0, 0, 127);
+        imagefilledrectangle($target, 0, 0, $targetWidth, $targetHeight, $transparent);
+
+        imagecopyresampled($target, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
+
+        ob_start();
+        $ok = imagewebp($target, null, 82);
+        $webpBytes = ob_get_clean();
+
+        imagedestroy($source);
+        imagedestroy($target);
+
+        if (!$ok || !is_string($webpBytes) || $webpBytes === '') {
+            Response::error('Could not compress image', 500);
+        }
+
+        return [
+            'data' => $webpBytes,
+            'mime' => 'image/webp',
+        ];
     }
 
     public static function index(): void {
@@ -43,7 +155,8 @@ class FranchiseController {
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
 
-        $stmt = $db->prepare("SELECT f.*, (SELECT COUNT(*) FROM clients c WHERE c.franchise_id = f.id) AS client_count,
+        $columns = self::franchiseSelectColumns('f');
+        $stmt = $db->prepare("SELECT $columns, (SELECT COUNT(*) FROM clients c WHERE c.franchise_id = f.id) AS client_count,
             (SELECT COALESCE(SUM(i.total_amount),0) FROM invoices i WHERE i.franchise_id = f.id AND i.payment_status = 'paid') AS total_revenue
             FROM franchises f WHERE $whereStr ORDER BY f.id ASC LIMIT $limit OFFSET $offset");
         $stmt->execute($params);
@@ -183,27 +296,19 @@ class FranchiseController {
         }
 
         if (empty($_FILES['logo'])) Response::error('No file uploaded', 422);
-        $file = $_FILES['logo'];
-        $allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'];
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mime  = finfo_file($finfo, $file['tmp_name']);
-        finfo_close($finfo);
-
-        if (!in_array($mime, $allowed)) Response::error('Invalid file type', 422);
-        if ($file['size'] > 2 * 1024 * 1024) Response::error('File too large (max 2MB)', 422);
-
-        $dir = UPLOAD_PATH . 'logos/';
-        if (!is_dir($dir)) mkdir($dir, 0755, true);
-
-        $ext      = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        $filename = 'logo_' . (int)$id . '_' . time() . '.' . $ext;
-        $dest     = $dir . $filename;
-
-        if (!move_uploaded_file($file['tmp_name'], $dest)) Response::error('Upload failed', 500);
+        $image = self::compressedWebpUpload($_FILES['logo']);
 
         $db = Database::getInstance();
-        $db->prepare('UPDATE franchises SET co_logo = ? WHERE id = ?')->execute([UPLOAD_URL_PREFIX . 'logos/' . $filename, (int)$id]);
-        Response::success(['logo_url' => UPLOAD_URL_PREFIX . 'logos/' . $filename], 'Logo uploaded');
+        self::ensureBrandingColumns();
+        $logoUrl = self::apiImageUrl((int)$id, 'logo');
+        $stmt = $db->prepare('UPDATE franchises SET co_logo = ?, co_logo_blob = ?, co_logo_mime = ? WHERE id = ?');
+        $stmt->bindValue(1, $logoUrl);
+        $stmt->bindValue(2, $image['data'], PDO::PARAM_LOB);
+        $stmt->bindValue(3, $image['mime']);
+        $stmt->bindValue(4, (int)$id, PDO::PARAM_INT);
+        $stmt->execute();
+
+        Response::success(['logo_url' => $logoUrl], 'Logo uploaded');
     }
 
     public static function uploadSeal(string $id): void {
@@ -213,28 +318,49 @@ class FranchiseController {
         }
 
         if (empty($_FILES['seal'])) Response::error('No file uploaded', 422);
-        $file = $_FILES['seal'];
-        $allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'];
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mime  = finfo_file($finfo, $file['tmp_name']);
-        finfo_close($finfo);
+        $image = self::compressedWebpUpload($_FILES['seal']);
 
-        if (!in_array($mime, $allowed)) Response::error('Invalid file type', 422);
-        if ($file['size'] > 2 * 1024 * 1024) Response::error('File too large (max 2MB)', 422);
-
-        $dir = UPLOAD_PATH . 'seals/';
-        if (!is_dir($dir)) mkdir($dir, 0755, true);
-
-        $ext      = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        $filename = 'seal_' . (int)$id . '_' . time() . '.' . $ext;
-        $dest     = $dir . $filename;
-
-        if (!move_uploaded_file($file['tmp_name'], $dest)) Response::error('Upload failed', 500);
-
-        $sealUrl = UPLOAD_URL_PREFIX . 'seals/' . $filename;
         $db = Database::getInstance();
-        $db->prepare('UPDATE franchises SET signed_seal = ? WHERE id = ?')->execute([$sealUrl, (int)$id]);
+        self::ensureBrandingColumns();
+        $sealUrl = self::apiImageUrl((int)$id, 'seal');
+        $stmt = $db->prepare('UPDATE franchises SET signed_seal = ?, signed_seal_blob = ?, signed_seal_mime = ? WHERE id = ?');
+        $stmt->bindValue(1, $sealUrl);
+        $stmt->bindValue(2, $image['data'], PDO::PARAM_LOB);
+        $stmt->bindValue(3, $image['mime']);
+        $stmt->bindValue(4, (int)$id, PDO::PARAM_INT);
+        $stmt->execute();
+
         Response::success(['seal_url' => $sealUrl], 'Signed seal uploaded');
+    }
+
+    public static function brandingImage(string $id, string $type): void {
+        if (!in_array($type, ['logo', 'seal'], true)) {
+            http_response_code(404);
+            exit;
+        }
+
+        self::ensureBrandingColumns();
+        $blobColumn = $type === 'logo' ? 'co_logo_blob' : 'signed_seal_blob';
+        $mimeColumn = $type === 'logo' ? 'co_logo_mime' : 'signed_seal_mime';
+
+        $db = Database::getInstance();
+        $stmt = $db->prepare("SELECT `$blobColumn` AS image_blob, `$mimeColumn` AS image_mime FROM franchises WHERE id = ?");
+        $stmt->execute([(int)$id]);
+        $row = $stmt->fetch();
+
+        if (!$row || empty($row['image_blob'])) {
+            http_response_code(404);
+            header_remove('Content-Type');
+            header('Content-Type: text/plain; charset=utf-8');
+            echo 'Image not found';
+            exit;
+        }
+
+        header_remove('Content-Type');
+        header('Content-Type: ' . ($row['image_mime'] ?: 'image/png'));
+        header('Cache-Control: public, max-age=31536000');
+        echo $row['image_blob'];
+        exit;
     }
 
     public static function users(string $id): void {
@@ -305,7 +431,8 @@ class FranchiseController {
 
     private static function findById(int $id): ?array {
         $db   = Database::getInstance();
-        $stmt = $db->prepare('SELECT * FROM franchises WHERE id = ?');
+        $columns = self::franchiseSelectColumns();
+        $stmt = $db->prepare("SELECT $columns FROM franchises WHERE id = ?");
         $stmt->execute([$id]);
         $row = $stmt->fetch() ?: null;
         if ($row) {

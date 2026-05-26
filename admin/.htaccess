@@ -1,6 +1,10 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Optional external upload config if your host allows storage outside public_html:
+    # SetEnv ENNKHA_UPLOAD_PATH "/home/USER/domains/DOMAIN/ennkha_uploads"
+    # SetEnv ENNKHA_UPLOAD_URL_PREFIX "https://files.DOMAIN/uploads"
+
     # 1. Route API requests starting with /admin/api/ to backend/index.php
     RewriteRule ^api/(.*)$ backend/index.php [QSA,L]
 
