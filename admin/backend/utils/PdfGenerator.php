@@ -154,17 +154,15 @@ class PdfGenerator
   {
     $mobile = $profile['mobile'] !== '' ? 'Mobile: ' . self::e($profile['mobile']) : '';
     $email = $profile['email'] !== '' ? 'E-Mail: ' . self::e($profile['email']) : '';
+    $parts = array_filter([$mobile, $email]);
 
     if ($tcpdf) {
-      $parts = array_filter([$mobile, $email]);
       return '<span style="font-size:8.5px; color:' . self::e($profile['color']) . '; font-style:italic; font-weight:bold;">' . implode(' &nbsp;&nbsp; ', $parts) . '</span><br/>';
     }
 
-    return '<table style="width:100%; font-size:10px; color:' . self::e($profile['color']) . '; font-style:italic; font-weight:500; margin-top:2px; border-collapse:collapse;">'
-      . '<tr>'
-      . '<td style="text-align:left; padding:0;">' . $mobile . '</td>'
-      . '<td style="text-align:right; padding:0; padding-right:10px;">' . $email . '</td>'
-      . '</tr></table>';
+    return '<div style="font-size:10px; color:' . self::e($profile['color']) . '; font-style:italic; font-weight:500; margin-top:2px; text-align:left;">'
+      . implode(' &nbsp;&nbsp; ', $parts)
+      . '</div>';
   }
 
   private static function headerMetaHtml(array $profile, bool $tcpdf = false): string

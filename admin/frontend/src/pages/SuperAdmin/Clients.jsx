@@ -55,9 +55,11 @@ export default function SuperAdminClients({ scope = 'my' }) {
             {meta?.total ?? 0} {isMyView ? 'clients in your franchise' : 'clients across all franchises'}
           </p>
         </div>
-        <Link to="/super/clients/new" className="btn-primary">
-          <Plus size={16} /> Add Client
-        </Link>
+        {isMyView && (
+          <Link to="/super/clients/new" className="btn-primary">
+            <Plus size={16} /> Add Client
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-3">
