@@ -63,12 +63,13 @@ class AuthController {
     public static function me(): void {
         $user = Middleware::requireAuth();
         $db   = Database::getInstance();
-        $stmt = $db->prepare('SELECT fu.id, fu.name, fu.email, fu.role, fu.franchise_id, fu.created_at, f.co_name, f.franchise_code, f.alpha_code, f.co_logo FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.id = ?');
+        $stmt = $db->prepare('SELECT fu.id, fu.name, fu.email, fu.role, fu.franchise_id, fu.created_at, f.co_name, f.franchise_code, f.alpha_code, f.co_logo, f.signed_seal FROM franchise_users fu JOIN franchises f ON f.id = fu.franchise_id WHERE fu.id = ?');
         $stmt->execute([$user['user_id']]);
         $data = $stmt->fetch();
         if (!$data) Response::error('User not found', 404);
         $data['co_logo'] = self::normalizeUploadUrl($data['co_logo'] ?? null);
         $data['franchise_logo'] = self::brandingLogo($data['co_logo'] ?? null);
+        $data['signed_seal'] = self::normalizeUploadUrl($data['signed_seal'] ?? null);
         Response::success($data);
     }
 
