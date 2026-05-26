@@ -176,15 +176,14 @@ CREATE TABLE login_attempts (
 -- Franchises (6 existing branches)
 -- ------------------------------------------------------------
 INSERT INTO franchises
-  (franchise_no, co_name, email_preferred, district_code, alpha_code, `year_month`, franchise_code, status)
+  (id, franchise_no, co_name, email_preferred, district_code, alpha_code, `year_month`, franchise_code, status)
 VALUES
-  ('000', 'EnnKha No.1 Audit Firm',         'mmts2026@ennkha.com',        '814', 'MNK', '0326', '000814MNK0326', 'active'),
-  ('001', 'RK Audit Firm',                   'rajkaudit65@ennkha.com',     '614', 'RKA', '0326', '001614RKA0326', 'active'),
-  ('002', 'Demo Audit & Co',                 'demoaudit@ennkha.com',       '814', 'DAC', '0326', '002814DAC0326', 'active'),
-  ('003', 'NS Consultancy',                  'nsshalini98@ennkha.com',     '614', 'NSC', '0326', '003614NSC0326', 'active'),
-  ('004', 'Thiruppathi & Co Consulting',     'tcconsulting@ennkha.com',    '814', 'TCC', '0326', '004814TCC0326', 'active'),
-  ('005', 'Radhaswamy & Associates',         'rsassociates26@ennkha.com',  '617', 'RSA', '0326', '005617RSA0326', 'active');
-
+  (1, '000', 'EnnKha No.1 Audit Firm',         'mmts2026@ennkha.com',       '614', 'MNK', '0326', '000614MNK0326', 'active'),
+  (2, '001', 'RK Audit Firm',                  'rajkaudi95@ennkha.com',     '614', 'RKA', '0326', '001614RKA0326', 'active'),
+  (3, '002', 'RD Audit & Co',                  'rdaud2397@ennkha.com',      '614', 'RDA', '0326', '002614RDA0326', 'active'),
+  (4, '003', 'NS Consultancy',                 'nsshalini98@ennkha.com',    '614', 'NSC', '0326', '003614NSC0326', 'active'),
+  (5, '004', 'Thiruppathi & Co Consulting',    'tcconsulting@ennkha.com',   '614', 'TCC', '0326', '004614TCC0326', 'active'),
+  (6, '005', 'Radhaswamy & Associates',        'rsassociates26@ennkha.com', '617', 'RSA', '0326', '005617RSA0326', 'active');
 -- ------------------------------------------------------------
 -- Super Admin account
 -- Password: Change@123

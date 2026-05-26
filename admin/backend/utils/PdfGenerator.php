@@ -205,11 +205,11 @@ class PdfGenerator
       if ($value === '')
         continue;
       if ($tcpdf) {
-        $html .= '<tr><td width="95" style="font-weight:bold;">' . self::e($label) . '</td><td>: ' . self::e($value) . '</td></tr>';
+        $html .= '<tr><td width="95" align="left" style="font-weight:bold;">' . self::e($label) . '</td><td align="left">: ' . self::e($value) . '</td></tr>';
       } else {
         $html .= '<tr>'
-          . '<td style="width:100px; font-weight:bold; padding:2px 0;">' . self::e($label) . '</td>'
-          . '<td style="padding:2px 0;">: ' . self::e($value) . '</td>'
+          . '<td style="width:100px; font-weight:bold; padding:2px 0; text-align:left;">' . self::e($label) . '</td>'
+          . '<td style="padding:2px 0; text-align:left;">: ' . self::e($value) . '</td>'
           . '</tr>';
       }
     }
@@ -529,7 +529,7 @@ class PdfGenerator
 <div style="font-size:10px; margin-bottom:15px; font-weight:bold;">E. & O.E.</div>
 
 <!-- Payment & Signature Section -->
-<table style="width:100%; border-collapse:collapse; margin-top:5px; font-size:11.5px;">
+<table style="width:100%; border-collapse:collapse; margin-top:18px; font-size:11.5px;">
   <tr>
     <td style="width:60%; vertical-align:top; line-height:1.5;">
       <div style="font-weight:bold; margin-bottom:6px;">Please make payment to the following Bank account:</div>
@@ -714,7 +714,7 @@ class PdfGenerator
 <div style="font-size:10px; margin-bottom:15px; font-weight:bold;">E. & O.E.</div>
 
 <!-- Payment & Signature Section -->
-<table style="width:100%; border-collapse:collapse; margin-top:5px; font-size:11.5px;">
+<table style="width:100%; border-collapse:collapse; margin-top:18px; font-size:11.5px;">
   <tr>
     <td style="width:60%; vertical-align:top; line-height:1.5;">
       <div style="font-weight:bold; margin-bottom:6px;">Please make payment to the following Bank account:</div>
@@ -768,10 +768,10 @@ class PdfGenerator
   private static function writeTcpdfBottom(object $pdf, string $bottomHtml, string $footerHtml, float $footerY = 258): void
   {
     $currentY = $pdf->GetY();
-    $bottomHeight = 44; // estimated height of the bank details + signature block + spacing
+    $bottomHeight = 55;
 
     if ($currentY + $bottomHeight <= $footerY) {
-      $pdf->SetY($currentY + 5);
+      $pdf->SetY($currentY + 12);
     } else {
       $pdf->AddPage();
       $pdf->SetY(15);
@@ -811,7 +811,7 @@ class PdfGenerator
       . '<table width="100%" cellspacing="0" cellpadding="0" border="0">'
       . '  <tr>'
       . '    <td width="25%" valign="middle">' . $logoHtml . '</td>'
-      . '    <td width="75%" style="padding-left:15px; line-height:1.3;">'
+      . '    <td width="75%" align="left" style="padding-left:15px; line-height:1.3;">'
       . '      <span style="font-size:20px; font-weight:bold; color:' . self::e($profile['color']) . ';">' . self::e($profile['name']) . '</span><br/>'
       . self::headerMetaHtml($profile, true)
       . '      <span style="font-size:9.5px; font-weight:bold; color:' . self::e($profile['color']) . '; text-transform:uppercase;">' . self::e($profile['address']) . '</span><br/>'
@@ -936,8 +936,9 @@ class PdfGenerator
 
     $bottomHtml = '<style>' . self::tcpdfCss() . '</style>'
       . '<table width="100%" cellspacing="0" cellpadding="0">'
+      . '  <tr><td height="10"></td></tr>'
       . '  <tr>'
-      . '    <td width="60%" valign="top" style="line-height:1.4;">'
+      . '    <td width="60%" align="left" valign="top" style="line-height:1.4;">'
       . '      <span style="font-weight:bold; font-size:9.5px;">Please make payment to the following Bank account:</span><br/>'
       . '      <table width="100%" cellspacing="0" cellpadding="1" style="font-size:9px;">'
       . $bankRows
@@ -983,7 +984,7 @@ class PdfGenerator
       . '<table width="100%" cellspacing="0" cellpadding="0" border="0">'
       . '  <tr>'
       . '    <td width="25%" valign="middle">' . $logoHtml . '</td>'
-      . '    <td width="75%" style="padding-left:15px; line-height:1.3;">'
+      . '    <td width="75%" align="left" style="padding-left:15px; line-height:1.3;">'
       . '      <span style="font-size:20px; font-weight:bold; color:' . self::e($profile['color']) . ';">' . self::e($profile['name']) . '</span><br/>'
       . self::headerMetaHtml($profile, true)
       . '      <span style="font-size:9.5px; font-weight:bold; color:' . self::e($profile['color']) . '; text-transform:uppercase;">' . self::e($profile['address']) . '</span><br/>'
@@ -1108,8 +1109,9 @@ class PdfGenerator
 
     $bottomHtml = '<style>' . self::tcpdfCss() . '</style>'
       . '<table width="100%" cellspacing="0" cellpadding="0">'
+      . '  <tr><td height="10"></td></tr>'
       . '  <tr>'
-      . '    <td width="60%" valign="top" style="line-height:1.4;">'
+      . '    <td width="60%" align="left" valign="top" style="line-height:1.4;">'
       . '      <span style="font-weight:bold; font-size:9.5px;">Please make payment to the following Bank account:</span><br/>'
       . '      <table width="100%" cellspacing="0" cellpadding="1" style="font-size:9px;">'
       . $bankRows
