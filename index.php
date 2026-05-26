@@ -156,7 +156,27 @@ $share_image = $base_url . "og_share.png";
                         <li><a href="#services" data-service="deeds"><span class="dot"></span>Deeds & Documents</a></li>
                     </ul>
                 </li>
+                <li class="has-dropdown">
+                    <a href="javascript:void(0)">
+                        Franchieces
+                        <svg class="chevron" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                                stroke-linejoin="round" />
+                        </svg>
+                    </a>
+                    <ul class="dropdown">
+                        <li><a href="#Franchieces" data-service="NS_Consultancy"><span class="dot"></span>NS_Consultancy</a></li>
+                        <li><a href="#Franchieces" data-service="Radhaswamy_Association"><span class="dot"></span>Radhaswamy_Association</a></li>
+                        <li><a href="#Franchieces" data-service="RD_Audits"><span class="dot"></span>RD_Audits</a>
+                        </li>
+                        <li><a href="#Franchieces" data-service="RK_Audit_Firm"><span class="dot"></span>RK_Audit_Firm</a>
+                        </li>
+                        <li><a href="#Franchieces" data-service="Thirupathi_Consulting"><span class="dot"></span>Thirupathi_Consulting</a>
+                        </li>
+                    </ul>
+                
 
+                </li>
                 <li>
                     <a href="#contact" class="nav-cta">
                         <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
