@@ -49,7 +49,8 @@ export async function compressImageToWebp(file, options = {}) {
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Could not prepare image compression');
 
-  context.clearRect(0, 0, width, height);
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, width, height);
   context.drawImage(image, 0, 0, width, height);
 
   const blob = await canvasToWebp(canvas, quality);

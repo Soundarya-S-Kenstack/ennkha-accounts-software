@@ -102,10 +102,9 @@ class FranchiseController {
         $targetHeight = max(1, (int) round($height * $scale));
 
         $target = imagecreatetruecolor($targetWidth, $targetHeight);
-        imagealphablending($target, false);
-        imagesavealpha($target, true);
-        $transparent = imagecolorallocatealpha($target, 0, 0, 0, 127);
-        imagefilledrectangle($target, 0, 0, $targetWidth, $targetHeight, $transparent);
+        $white = imagecolorallocate($target, 255, 255, 255);
+        imagefilledrectangle($target, 0, 0, $targetWidth, $targetHeight, $white);
+        imagealphablending($target, true);
 
         imagecopyresampled($target, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
 
