@@ -216,7 +216,8 @@ class QuotationController {
         // Check if TCPDF was used (binary) or HTML was returned
         if (substr($content, 0, 4) === '%PDF') {
             header('Content-Type: application/pdf');
-            header('Content-Disposition: attachment; filename="quotation_' . $qt['quotation_no'] . '.pdf"');
+            $filename = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $cl['name']) . '_' . preg_replace('/[^a-zA-Z0-9_\-]/', '_', $qt['quotation_no']) . '.pdf';
+            header('Content-Disposition: attachment; filename="' . $filename . '"');
             echo $content;
         } else {
             header('Content-Type: text/html; charset=UTF-8');

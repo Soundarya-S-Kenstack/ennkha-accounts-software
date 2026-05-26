@@ -44,7 +44,8 @@ class PdfGenerator
           break;
         }
       }
-      if (!file_exists($path) || !is_readable($path)) return '';
+      if (!file_exists($path) || !is_readable($path))
+        return '';
     }
     $mime = mime_content_type($path) ?: 'image/jpeg';
     return 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($path));
@@ -141,7 +142,8 @@ class PdfGenerator
   private static function signatureSealHtml(array $profile, bool $tcpdf = false): string
   {
     $sealUri = self::sealDataUri($profile['signed_seal'] ?? '');
-    if (!$sealUri) return '';
+    if (!$sealUri)
+      return '';
 
     if ($tcpdf) {
       return '<img src="' . $sealUri . '" width="90" height="45"><br/>';
@@ -810,12 +812,13 @@ class PdfGenerator
     $headerHtml = '<style>' . self::tcpdfCss() . '</style>'
       . '<table width="100%" cellspacing="0" cellpadding="0" border="0">'
       . '  <tr>'
-      . '    <td width="25%" valign="middle">' . $logoHtml . '</td>'
-      . '    <td width="75%" align="left" style="padding-left:15px; line-height:1.3;">'
-      . '      <span style="font-size:20px; font-weight:bold; color:' . self::e($profile['color']) . ';">' . self::e($profile['name']) . '</span><br/>'
+      . '    <td width="22%" valign="middle">' . $logoHtml . '</td>'
+      . '    <td width="3%"></td>'
+      . '    <td width="75%" align="left" style="line-height:1.3;">'
+      . '<span style="font-size:20px; font-weight:bold; color:' . self::e($profile['color']) . ';">' . self::e($profile['name']) . '</span><br/>'
       . self::headerMetaHtml($profile, true)
-      . '      <span style="font-size:9.5px; font-weight:bold; color:' . self::e($profile['color']) . '; text-transform:uppercase;">' . self::e($profile['address']) . '</span><br/>'
-      . '      <span style="font-size:8.5px; color:' . self::e($profile['color']) . '; font-style:italic; font-weight:bold;">Services available at:</span><br/>'
+      . '<span style="font-size:9.5px; font-weight:bold; color:' . self::e($profile['color']) . '; text-transform:uppercase;">' . self::e($profile['address']) . '</span><br/>'
+      . '<span style="font-size:8.5px; color:' . self::e($profile['color']) . '; font-style:italic; font-weight:bold;">Services available at:</span><br/>'
       . self::contactLineHtml($profile, true)
       . '    </td>'
       . '  </tr>'
@@ -983,12 +986,13 @@ class PdfGenerator
     $headerHtml = '<style>' . self::tcpdfCss() . '</style>'
       . '<table width="100%" cellspacing="0" cellpadding="0" border="0">'
       . '  <tr>'
-      . '    <td width="25%" valign="middle">' . $logoHtml . '</td>'
-      . '    <td width="75%" align="left" style="padding-left:15px; line-height:1.3;">'
-      . '      <span style="font-size:20px; font-weight:bold; color:' . self::e($profile['color']) . ';">' . self::e($profile['name']) . '</span><br/>'
+      . '    <td width="22%" valign="middle">' . $logoHtml . '</td>'
+      . '    <td width="3%"></td>'
+      . '    <td width="75%" align="left" style="line-height:1.3;">'
+      . '<span style="font-size:20px; font-weight:bold; color:' . self::e($profile['color']) . ';">' . self::e($profile['name']) . '</span><br/>'
       . self::headerMetaHtml($profile, true)
-      . '      <span style="font-size:9.5px; font-weight:bold; color:' . self::e($profile['color']) . '; text-transform:uppercase;">' . self::e($profile['address']) . '</span><br/>'
-      . '      <span style="font-size:8.5px; color:' . self::e($profile['color']) . '; font-style:italic; font-weight:bold;">Services available at:</span><br/>'
+      . '<span style="font-size:9.5px; font-weight:bold; color:' . self::e($profile['color']) . '; text-transform:uppercase;">' . self::e($profile['address']) . '</span><br/>'
+      . '<span style="font-size:8.5px; color:' . self::e($profile['color']) . '; font-style:italic; font-weight:bold;">Services available at:</span><br/>'
       . self::contactLineHtml($profile, true)
       . '    </td>'
       . '  </tr>'
