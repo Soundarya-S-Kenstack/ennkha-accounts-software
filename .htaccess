@@ -1,0 +1,14 @@
+Options -Indexes
+
+# Enable Rewrite Engine
+RewriteEngine On
+
+# Redirect .php URLs to extensionless version (avoid duplicate content)
+RewriteCond %{THE_REQUEST} ^[A-Z]{3,}\s([^.]+)\.php [NC]
+RewriteRule ^ %1 [R=301,L]
+
+# Serve .php files for extensionless requests
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME}.php -f
+RewriteRule ^([^\.]+)$ $1.php [NC,L]
