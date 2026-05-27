@@ -16,7 +16,7 @@ $share_image = $base_url . "og_share.png";
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo $page_title; ?></title>
-    
+
     <!-- Standard SEO Meta Tags -->
     <meta name="description" content="<?php echo $page_description; ?>">
     <meta name="keywords" content="<?php echo $page_keywords; ?>">
@@ -165,16 +165,13 @@ $share_image = $base_url . "og_share.png";
                         </svg>
                     </a>
                     <ul class="dropdown">
-                        <li><a href="" data-service="NS_Consultancy"><span class="dot"></span>NS_Consultancy</a></li>
-                        <li><a href="#Franchises" data-service="Radhaswamy_Association"><span class="dot"></span>Radhaswamy_Association</a></li>
-                        <li><a href="#Franchises" data-service="RD_Audits"><span class="dot"></span>RD_Audits</a>
-                        </li>
-                        <li><a href="#Franchises" data-service="RK_Audit_Firm"><span class="dot"></span>RK_Audit_Firm</a>
-                        </li>
-                        <li><a href="thiruppathi_consulting" data-service="Thirupathi_Consulting"><span class="dot"></span>Thirupathi_Consulting</a>
-                        </li>
+                        <li><a href=""><span class="dot"></span>NS_Consultancy</a></li>
+                        <li><a href=""><span class="dot"></span>Radhaswamy_Association</a></li>
+                        <li><a href=""><span class="dot"></span>RD_Audits</a></li>
+                        <li><a href=""><span class="dot"></span>RK_Audit_Firm</a></li>
+                        <li><a href="thiruppathi_consulting"><span class="dot"></span>Thirupathi_Consulting</a></li>
                     </ul>
-                
+
 
                 </li>
                 <li>
@@ -189,7 +186,8 @@ $share_image = $base_url . "og_share.png";
                     </a>
                 </li>
                 <li>
-                    <a href="admin/" class="nav-cta" style="background:transparent;border:1px solid currentColor;opacity:0.7;">
+                    <a href="admin/" class="nav-cta"
+                        style="background:transparent;border:1px solid currentColor;opacity:0.7;">
                         <i class="fas fa-lock" style="font-size:12px;"></i>
                         Admin Login
                     </a>
@@ -241,8 +239,7 @@ $share_image = $base_url . "og_share.png";
                     <h3>PAN / TAN Registration</h3>
                     <p>Secure your business's identity with our hassle-free PAN and TAN registration services.</p>
                     <div class="service-image">
-                        <img src="images/pantan.png"
-                            alt="PAN">
+                        <img src="images/pantan.png" alt="PAN">
                     </div>
                 </div>
                 <div class="service-card" data-aos="fade-up">
@@ -250,9 +247,7 @@ $share_image = $base_url . "og_share.png";
                     <p>Expert help with easy registration, timely filings, and Compliance Audits for a stress-free
                         experience.</p>
                     <div class="service-image">
-                    <img 
-                        src="images/gst.png" 
-                        alt="GST">
+                        <img src="images/gst.png" alt="GST">
                     </div>
                 </div>
                 <div class="service-card" data-aos="fade-up" data-aos-delay="100">
@@ -260,8 +255,7 @@ $share_image = $base_url . "og_share.png";
                     <p>Stay ahead with expert advice and hassle-free filings to reduce tax liabilities and ensure
                         compliance.</p>
                     <div class="service-image">
-                        <img src="images/income_tax.png"
-                            alt="Income Tax">
+                        <img src="images/income_tax.png" alt="Income Tax">
                     </div>
                 </div>
                 <div class="service-card" data-aos="fade-up" data-aos-delay="300">
@@ -269,8 +263,7 @@ $share_image = $base_url . "og_share.png";
                     <p>Access Government benefits and grow hassle-free with our simple, compliance registration process.
                     </p>
                     <div class="service-image">
-                        <img src="images/msme.png"
-                            alt="MSME">
+                        <img src="images/msme.png" alt="MSME">
                     </div>
                 </div>
                 <div class="service-card" data-aos="fade-up" data-aos-delay="200">
@@ -278,8 +271,7 @@ $share_image = $base_url . "og_share.png";
                     <p>Create impact with our affordable NGO registration services, handling all legalities and
                         paperwork.</p>
                     <div class="service-image">
-                        <img src="images/ngo.png"
-                            alt="NGO">
+                        <img src="images/ngo.png" alt="NGO">
                     </div>
                 </div>
                 <div class="service-card" data-aos="fade-up" data-aos-delay="200">
@@ -287,8 +279,7 @@ $share_image = $base_url . "og_share.png";
                     <p>Start your business hassle-free with quick setup, smooth paperwork, and stress-free
                         incorporation.</p>
                     <div class="service-image">
-                        <img src="images/company.png"
-                            alt="Company">
+                        <img src="images/company.png" alt="Company">
                     </div>
                 </div>
 
@@ -296,8 +287,7 @@ $share_image = $base_url . "og_share.png";
                     <h3>Food License / FSSAI</h3>
                     <p>Running a food business? Let us handle your FSSAI license, paperwork, and renewals with ease.</p>
                     <div class="service-image">
-                        <img src="images/fssai.png"
-                            alt="FSSAI">
+                        <img src="images/fssai.png" alt="FSSAI">
                     </div>
                 </div>
 
@@ -306,8 +296,7 @@ $share_image = $base_url . "og_share.png";
                     <h3>ESI / PF Registration</h3>
                     <p>Simplify ESI and PF registrations, ensuring employee benefits while we handle the complexity.</p>
                     <div class="service-image">
-                        <img src="images/esi-pf.png"
-                            alt="ESI PF">
+                        <img src="images/esi-pf.png" alt="ESI PF">
                     </div>
                 </div>
             </div>
@@ -447,7 +436,8 @@ $share_image = $base_url . "og_share.png";
                             <div class="service-item">Shop Establishment Act Registration</div>
                             <div class="service-item">Drugs Licence Application</div>
                             <div class="service-item">Trade Mark Application</div>
-                            <div class="service-item">Firm / Association / Body of Individuals Registrations and Renewals
+                            <div class="service-item">Firm / Association / Body of Individuals Registrations and
+                                Renewals
                             </div>
                             <div class="service-item">Society / Trust Registration and Renewals</div>
                             <div class="service-item">DARPAN Registration</div>
