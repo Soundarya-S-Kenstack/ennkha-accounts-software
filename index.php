@@ -165,13 +165,13 @@ $share_image = $base_url . "og_share.png";
                         </svg>
                     </a>
                     <ul class="dropdown">
-                        <li><a href="thiruppathi_consulting/" data-service="NS_Consultancy"><span class="dot"></span>NS_Consultancy</a></li>
+                        <li><a href="" data-service="NS_Consultancy"><span class="dot"></span>NS_Consultancy</a></li>
                         <li><a href="#Franchises" data-service="Radhaswamy_Association"><span class="dot"></span>Radhaswamy_Association</a></li>
                         <li><a href="#Franchises" data-service="RD_Audits"><span class="dot"></span>RD_Audits</a>
                         </li>
                         <li><a href="#Franchises" data-service="RK_Audit_Firm"><span class="dot"></span>RK_Audit_Firm</a>
                         </li>
-                        <li><a href="#Franchises" data-service="Thirupathi_Consulting"><span class="dot"></span>Thirupathi_Consulting</a>
+                        <li><a href="thiruppathi_consulting" data-service="Thirupathi_Consulting"><span class="dot"></span>Thirupathi_Consulting</a>
                         </li>
                     </ul>
                 
