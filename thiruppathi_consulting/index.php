@@ -85,6 +85,8 @@
                     </ul>
                 </li>
 
+                <li><a href="../index.php">EnnKha</a></li>
+
                 <li>
                     <a href="#contact" class="nav-cta">
                         <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -94,6 +96,13 @@
                                 stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                         Contact Us
+                    </a>
+                </li>
+                <li>
+                    <a href="../admin/" class="nav-cta"
+                        style="background:transparent;border:1px solid currentColor;opacity:0.7;">
+                        <i class="fas fa-lock" style="font-size:12px;"></i>
+                        Admin Login
                     </a>
                 </li>
             </ul>
