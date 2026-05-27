@@ -397,7 +397,7 @@
                 <a href="index.php" class="logo"
                     style="display: flex; align-items: center; gap: 15px; text-decoration: none;">
                     <div class="logo-mark">
-                        <img src="images/tc_logo_only.png" alt="Thiruppathi & Co Logo"
+                        <img src="images/logo.png" alt="Thiruppathi & Co Logo"
                             style="height: 50px; width: auto;">
                     </div>
                     <div class="logo-text" style="display: flex; flex-direction: column; align-items: flex-start;">

@@ -190,6 +190,16 @@ class PdfGenerator
     ];
   }
 
+  private static function partnerName(): string
+  {
+    return 'EnnKha';
+  }
+
+  private static function partnerTagline(): string
+  {
+    return 'Accounting to Audit - Professionally at your service';
+  }
+
   private static function logoHtml(array $profile, bool $tcpdf = false): string
   {
     if ($tcpdf) {
@@ -637,9 +647,8 @@ class PdfGenerator
   <hr style="border:none; border-top:1px solid #000; margin:8px 0 8px 0;">
   <div style="text-align:center; font-size:10.5px; line-height:1.4; color:#000;">
     <div style="font-size:11.5px;">Franchise Partner:</div>
-    <div style="font-size:15px; font-weight:bold; margin:1px 0; text-transform:uppercase;">' . self::e($profile['name']) . '</div>
-    <div style="font-style:italic; margin-bottom:1px; font-size:9.5px;">' . self::e($profile['tagline']) . '</div>
-    <div style="font-size:9.5px;">' . self::e($profile['address']) . '</div>
+    <div style="font-size:15px; font-weight:bold; margin:1px 0; text-transform:uppercase;">' . self::e(self::partnerName()) . '</div>
+    <div style="font-style:italic; margin-bottom:1px; font-size:9.5px;">' . self::e(self::partnerTagline()) . '</div>
   </div>
 </div>
 
@@ -822,9 +831,8 @@ class PdfGenerator
   <hr style="border:none; border-top:1px solid #000; margin:8px 0 8px 0;">
   <div style="text-align:center; font-size:10.5px; line-height:1.4; color:#000;">
     <div style="font-size:11.5px;">Franchise Partner:</div>
-    <div style="font-size:15px; font-weight:bold; margin:1px 0; text-transform:uppercase;">' . self::e($profile['name']) . '</div>
-    <div style="font-style:italic; margin-bottom:1px; font-size:9.5px;">' . self::e($profile['tagline']) . '</div>
-    <div style="font-size:9.5px;">' . self::e($profile['address']) . '</div>
+    <div style="font-size:15px; font-weight:bold; margin:1px 0; text-transform:uppercase;">' . self::e(self::partnerName()) . '</div>
+    <div style="font-style:italic; margin-bottom:1px; font-size:9.5px;">' . self::e(self::partnerTagline()) . '</div>
   </div>
 </div>
 
@@ -1044,9 +1052,8 @@ class PdfGenerator
       . '<hr height="0.8" style="border:none; background-color:#000000;"/>'
       . '<table width="100%" cellspacing="0" cellpadding="1" style="text-align:center; font-size:9px; line-height:1.3;">'
       . '<tr><td>Franchise Partner:</td></tr>'
-      . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">' . self::e($profile['name']) . '</td></tr>'
-      . '<tr><td style="font-style:italic; font-size:8.5px;">' . self::e($profile['tagline']) . '</td></tr>'
-      . '<tr><td style="font-size:8px; color:#333333;">' . self::e($profile['address']) . '</td></tr>'
+      . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">' . self::e(self::partnerName()) . '</td></tr>'
+      . '<tr><td style="font-style:italic; font-size:8.5px;">' . self::e(self::partnerTagline()) . '</td></tr>'
       . '</table>';
 
     $pdf->writeHTML($headerHtml, true, false, true, false, '');
@@ -1218,9 +1225,8 @@ class PdfGenerator
       . '<hr height="0.8" style="border:none; background-color:#000000;"/>'
       . '<table width="100%" cellspacing="0" cellpadding="1" style="text-align:center; font-size:9px; line-height:1.3;">'
       . '<tr><td>Franchise Partner:</td></tr>'
-      . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">' . self::e($profile['name']) . '</td></tr>'
-      . '<tr><td style="font-style:italic; font-size:8.5px;">' . self::e($profile['tagline']) . '</td></tr>'
-      . '<tr><td style="font-size:8px; color:#333333;">' . self::e($profile['address']) . '</td></tr>'
+      . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">' . self::e(self::partnerName()) . '</td></tr>'
+      . '<tr><td style="font-style:italic; font-size:8.5px;">' . self::e(self::partnerTagline()) . '</td></tr>'
       . '</table>';
 
     $pdf->writeHTML($headerHtml, true, false, true, false, '');
