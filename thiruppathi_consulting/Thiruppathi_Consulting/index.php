@@ -6,13 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Thiruppathi & Co | Consulting | Expert Auditing Solutions</title>
     <link rel="stylesheet" href="styles.css">
-    <link rel="icon" type="image/png" href="logo.png">
     <link href="https://fonts.googleapis.com/css2?family=Inter:slnt,wght@-10..0,100..900&display=swap" rel="stylesheet">
     <link
         href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap"
         rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="logo.png">
 </head>
 
 <body>
@@ -116,8 +116,7 @@
         </div>
     </section><br><br><br>
 
-    <section id="about" class="about"
-        style="background-image: url('830d2543-2066-437d-af58-76e04c5a223b.png');">
+    <section id="about" class="about" style="background-image: url('830d2543-2066-437d-af58-76e04c5a223b.png');">
         <div class="container">
             <div class="section-header" data-aos="fade-up">
                 <h2>ABOUT US</h2>
@@ -397,8 +396,7 @@
                 <a href="index.php" class="logo"
                     style="display: flex; align-items: center; gap: 15px; text-decoration: none;">
                     <div class="logo-mark">
-                        <img src="images/logo.png" alt="Thiruppathi & Co Logo"
-                            style="height: 50px; width: auto;">
+                        <img src="logo.png" alt="Thiruppathi & Co Logo" style="height: 50px; width: auto;">
                     </div>
                     <div class="logo-text" style="display: flex; flex-direction: column; align-items: flex-start;">
                         <span class="firm-name"
@@ -408,7 +406,8 @@
                             style="font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; color: rgba(211, 217, 225, 1); letter-spacing: 4px; text-transform: uppercase; margin-top: 2px;">Consulting</span>
                     </div>
                 </a>
-                <p style="margin-top: 20px; opacity: 0.8; color: rgba(222, 188, 18, 1);">Expert auditing, taxation, and corporate compliance services
+                <p style="margin-top: 20px; opacity: 0.8; color: rgba(222, 188, 18, 1);">Expert auditing, taxation, and
+                    corporate compliance services
                     under one roof.</p>
             </div>
             <div class="footer-links">
@@ -426,8 +425,9 @@
                 <p><i class="fas fa-phone"></i> 9894970784</p>
                 <p><i class="fas fa-envelope"></i> <a href="mailto:tcconsulting@ennkha.com"
                         style="color:inherit;text-decoration:none;">tcconsulting@ennkha.com</a></p>
-                <p><i class="fas fa-map-marker-alt"></i> <span>No.2/268, Thoppalampatty, Puthur Main Road, Musiri, Tiruchirappalli - 621 211
-Thiruppathi & Co Consulting</span></p>
+                <p><i class="fas fa-map-marker-alt"></i> <span>No.2/268, Thoppalampatty, Puthur Main Road, Musiri,
+                        Tiruchirappalli - 621 211
+                        Thiruppathi & Co Consulting</span></p>
             </div>
         </div>
         <div class="footer-bottom">
