@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /thiruppathi_consulting/admin/
+Allow: /thiruppathi_consulting/
+
+Sitemap: https://ennkha.com/sitemap.xml
+Sitemap: https://ennkha.com/thiruppathi_consulting/sitemap.xml

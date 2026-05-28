@@ -1,6 +1,14 @@
 User-agent: *
 Disallow: /admin/
+Disallow: /admin/backend/
+Disallow: /admin/uploads/
+Disallow: /thiruppathi_consulting/admin/
+Allow: /thiruppathi_consulting/
+Allow: /services/
 Allow: /
 
-# Sitemap URL
-# Sitemap: https://ennkha.com/sitemap.xml
+# Crawl-delay for polite crawling
+Crawl-delay: 1
+
+# Sitemap
+Sitemap: https://ennkha.com/sitemap.xml

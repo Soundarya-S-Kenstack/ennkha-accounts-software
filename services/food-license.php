@@ -1,112 +1,53 @@
+<?php
+$protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || $_SERVER['SERVER_PORT'] == 443) ? "https://" : "http://";
+$host = $_SERVER['HTTP_HOST'];
+$base_url = $protocol . $host . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'])), '/\\') . '/';
+$page_url = $base_url . "services/food-license";
+$page_title = "FSSAI Food License Registration in Tiruchirappalli | EnnKha No.1 Audit Firm";
+$page_description = "Get your FSSAI Food License (Basic, State & Central) quickly with EnnKha No.1 in Tiruchirappalli. We handle new registrations, renewals, and modifications for food businesses in Trichy. Call 8300258645.";
+$share_image = $base_url . "og_share.png";
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Food License (FSSAI) | Ennkhaa Audit Firm</title>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?php echo htmlspecialchars($page_title); ?></title>
+    <meta name="description" content="<?php echo htmlspecialchars($page_description); ?>">
+    <meta name="keywords" content="FSSAI Food License Tiruchirappalli, Food License Registration Trichy, FSSAI Registration Tamil Nadu, Food Business Operator License Trichy, EnnKha No.1">
+    <meta name="author" content="EnnKha No.1 Audit Firm"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large"><meta name="geo.region" content="IN-TN">
+    <link rel="canonical" href="<?php echo htmlspecialchars($page_url); ?>">
+    <meta property="og:type" content="website"><meta property="og:url" content="<?php echo htmlspecialchars($page_url); ?>"><meta property="og:title" content="<?php echo htmlspecialchars($page_title); ?>"><meta property="og:description" content="<?php echo htmlspecialchars($page_description); ?>"><meta property="og:image" content="<?php echo htmlspecialchars($share_image); ?>"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:site_name" content="EnnKha No.1 Audit Firm"><meta property="og:locale" content="en_IN">
+    <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="<?php echo htmlspecialchars($page_title); ?>"><meta name="twitter:description" content="<?php echo htmlspecialchars($page_description); ?>"><meta name="twitter:image" content="<?php echo htmlspecialchars($share_image); ?>">
+    <link rel="icon" type="image/png" href="<?php echo $base_url; ?>logo.png">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"FSSAI Food License Registration","description":"<?php echo addslashes($page_description); ?>","provider":{"@type":"AccountingService","name":"EnnKha No.1 Audit Firm","telephone":"+918300258645","email":"mmts2026@ennkha.com","address":{"@type":"PostalAddress","streetAddress":"No. 28, Street No.3, Sri Venkateswara Nagar, Kottapattu","addressLocality":"Tiruchirappalli","addressRegion":"Tamil Nadu","postalCode":"620004","addressCountry":"IN"},"url":"<?php echo $base_url; ?>"},"areaServed":{"@type":"City","name":"Tiruchirappalli"},"serviceType":"Food License Registration","url":"<?php echo $page_url; ?>"}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"<?php echo $base_url; ?>"},{"@type":"ListItem","position":2,"name":"Services","item":"<?php echo $base_url; ?>services/"},{"@type":"ListItem","position":3,"name":"Food License FSSAI","item":"<?php echo $page_url; ?>"}]}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="../styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:slnt,wght@-10..0,100..900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&family=Inter:slnt,wght@-10..0,100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet"></noscript>
 </head>
 <body>
-    <div class="top-bar">
-        <div class="container">
-            <div class="top-info">
-                <span><i class="fas fa-map-marker-alt"></i> 123 Financial District, NY</span>
-                <span><i class="fas fa-phone"></i> +1 (555) 000-0000</span>
-                <span><i class="fas fa-envelope"></i> info@ennkhaa.com</span>
-            </div>
-            <div class="top-socials">
-                <a href="#"><i class="fab fa-facebook-f"></i></a>
-                <a href="#"><i class="fab fa-instagram"></i></a>
-                <a href="#"><i class="fab fa-youtube"></i></a>
-            </div>
-        </div>
-    </div>
-
-    <header class="header">
-        <div class="container">
-            <a href="../index.php" class="logo">Ennkhaa <span>Audit Firm</span></a>
-            <nav class="navbar">
-                <ul class="nav-links">
-                    <li><a href="../index.php">Home</a></li>
-                    <li><a href="../index.php#about">About Us</a></li>
-                    <li class="has-dropdown active">
-                        <a href="../index.php#services">Services <i class="fas fa-chevron-down" style="font-size: 0.7rem; margin-left: 5px;"></i></a>
-                        <div class="dropdown">
-                            <a href="gst-registration.php" class="dropdown-item">GST Registration</a>
-                            <a href="income-tax.php" class="dropdown-item">Income Tax Filing</a>
-                            <a href="company-registration.php" class="dropdown-item">Company Registration</a>
-                            <a href="msme-registration.php" class="dropdown-item">MSME Registration</a>
-                            <a href="food-license.php" class="dropdown-item">Food License (FSSAI)</a>
-                            <a href="pan-tan-registration.php" class="dropdown-item">PAN / TAN Registration</a>
-                            <a href="ngo-registration.php" class="dropdown-item">NGO Registration</a>
-                            <a href="esi-pf-registration.php" class="dropdown-item">ESI / PF Registration</a>
-                        </div>
-                    </li>
-                    <li><a href="../index.php#contact">Contact Us</a></li>
-                </ul>
-            </nav>
-        </div>
-    </header>
-
-    <section class="hero" style="background-image: url('../../images/enn_hero.png'); height: 40vh;">
-        <div class="hero-content" data-aos="fade-up">
-            <h1>Food License (FSSAI)</h1>
-            <p>Ensure legal and hygienic excellence with expert licensing support.</p>
-        </div>
-    </section>
-
-    <section class="service-detail">
-        <div class="container">
-            <div class="section-header" data-aos="fade-up">
-                <h2>Regulatory Standards</h2>
-                <p>Ensuring your food business complies with the highest safety standards.</p>
-            </div>
-            <div style="max-width: 900px; margin: 0 auto;" data-aos="fade-up">
-                <p>Ensure your food business complies with the highest safety standards. Ennkhaa Audit Firm provides expert assistance in obtaining FSSAI registration and licenses for all types of food businesses.</p>
-                
-                <h3 style="margin-top: 2rem; margin-bottom: 1rem; color: var(--color-primary);">FSSAI Support Includes:</h3>
-                <ul style="list-style: disc; margin-left: 20px; line-height: 2;">
-                    <li>FSSAI Registration (for small ventures)</li>
-                    <li>State Food License Application (medium enterprises)</li>
-                    <li>Central Food License Processing (large operators)</li>
-                    <li>Annual Compliance Document Filing</li>
-                    <li>License Renewal & Modification Support</li>
-                </ul>
-
-                <a href="../index.php#contact" class="btn-primary" style="margin-top: 30px;">Get Started Now</a>
-            </div>
-        </div>
-    </section>
-
-    <footer class="footer">
-        <div class="container footer-content">
-            <div class="footer-brand">
-                <a href="../index.php" class="logo" style="color: white;">Ennkhaa <span>Audit Firm</span></a>
-                <p style="margin-top: 20px; opacity: 0.8;">Expert auditing, taxation, and business registration services under one roof.</p>
-            </div>
-            <div class="footer-links">
-                <h3>Useful Links</h3>
-                <ul>
-                    <li><a href="../index.php">Home</a></li>
-                    <li><a href="../index.php#about">About Us</a></li>
-                    <li><a href="../index.php#services">Services</a></li>
-                </ul>
-            </div>
-            <div class="footer-contact">
-                <h3>Contact Us</h3>
-                <p><i class="fas fa-phone"></i> +1 (555) 000-0000</p>
-                <p><i class="fas fa-envelope"></i> info@ennkhaa.com</p>
-            </div>
-        </div>
-        <div class="footer-bottom">
-            <p>Copyrights &copy; 2026 Ennkhaa Audit Firm. All Rights Reserved.</p>
-        </div>
-    </footer>
-
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-    <script>AOS.init({ once: true, duration: 800 });</script>
-</body>
-</html>
+    <a href="#main-content" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onFocus="this.style.cssText='position:fixed;top:8px;left:8px;width:auto;height:auto;padding:8px 16px;background:#0052ff;color:#fff;z-index:9999;border-radius:4px;'" onBlur="this.style.cssText='position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;'">Skip to main content</a>
+    <div class="top-bar" role="complementary" aria-label="Contact information"><div class="container"><div class="top-info"><span><i class="fas fa-map-marker-alt" aria-hidden="true"></i> No. 28, Street No.3, Sri Venkateswara Nagar, Kottapattu, Tiruchirappalli - 620004</span><span><i class="fas fa-phone" aria-hidden="true"></i> <a href="tel:+918300258645" style="color:inherit;text-decoration:none;">8300258645</a></span><span><i class="fas fa-envelope" aria-hidden="true"></i> <a href="mailto:mmts2026@ennkha.com" style="color:inherit;text-decoration:none;">mmts2026@ennkha.com</a></span></div><div class="top-socials"><a href="#" aria-label="Facebook" rel="noopener noreferrer"><i class="fab fa-facebook-f" aria-hidden="true"></i></a><a href="#" aria-label="Instagram" rel="noopener noreferrer"><i class="fab fa-instagram" aria-hidden="true"></i></a><a href="#" aria-label="YouTube" rel="noopener noreferrer"><i class="fab fa-youtube" aria-hidden="true"></i></a></div></div></div>
+    <header role="banner"><nav aria-label="Main navigation"><div class="nav-inner">
+        <a href="../index.php" class="logo" aria-label="EnnKha No.1 Home"><div class="logo-mark"><img src="../logo_1.png" alt="EnnKha No.1 Audit Firm Logo" width="70" height="70" style="width:70px;height:70px;object-fit:contain;"></div><div class="logo-text"><span class="firm-name">Enn Kha No.1</span><span class="firm-sub">Audit Firm</span></div></a>
+        <ul class="nav-links"><li><a href="../index.php">Home</a></li><li><a href="../index.php#about">About Us</a></li><li class="has-dropdown active"><a href="../index.php#services" aria-haspopup="true">Services <i class="fas fa-chevron-down" style="font-size:0.7rem;margin-left:5px;" aria-hidden="true"></i></a><ul class="dropdown"><li><a href="gst-registration.php">GST Registration</a></li><li><a href="income-tax.php">Income Tax Filing</a></li><li><a href="company-registration.php">Company Registration</a></li><li><a href="msme-registration.php">MSME Registration</a></li><li><a href="food-license.php">Food License (FSSAI)</a></li><li><a href="pan-tan-registration.php">PAN / TAN Registration</a></li><li><a href="ngo-registration.php">NGO Registration</a></li><li><a href="esi-pf-registration.php">ESI / PF Registration</a></li></ul></li><li><a href="../index.php#contact">Contact Us</a></li></ul>
+        <button class="hamburger" id="mobile-toggle" aria-label="Toggle menu" aria-expanded="false"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></button>
+    </div></nav></header>
+    <main id="main-content">
+        <section class="hero" aria-label="FSSAI Food License hero" style="background-image:url('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&q=80&w=1920');height:40vh;"><div class="hero-content" data-aos="fade-up"><h1>FSSAI Food License Registration in Tiruchirappalli</h1><p>Operate your food business legally — quick FSSAI license processing in Trichy.</p></div></section>
+        <nav aria-label="Breadcrumb" style="padding:12px 0;background:#f8f9fa;"><div class="container"><ol style="list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;font-size:0.875rem;"><li><a href="../index.php">Home</a></li><li style="color:#999;">/</li><li><a href="../index.php#services">Services</a></li><li style="color:#999;">/</li><li style="color:#666;">Food License (FSSAI)</li></ol></div></nav>
+        <section class="service-detail" aria-labelledby="fssai-heading"><div class="container"><div class="section-header" data-aos="fade-up"><h2 id="fssai-heading">FSSAI Food License &amp; Registration Services</h2><p>Compliance support for all food business operators in Tiruchirappalli and Tamil Nadu.</p></div>
+            <div style="max-width:900px;margin:0 auto;" data-aos="fade-up">
+                <p>Every food business in India requires a valid FSSAI registration or license. EnnKha No.1 Audit Firm in Tiruchirappalli helps food business operators (FBOs) obtain the correct category of FSSAI license — Basic, State, or Central — quickly and without hassle.</p>
+                <h3 style="margin-top:2rem;margin-bottom:1rem;color:var(--color-primary);">FSSAI Services Include:</h3>
+                <ul style="list-style:disc;margin-left:20px;line-height:2;"><li>FSSAI Basic Registration (turnover under ₹12 lakhs)</li><li>FSSAI State License (turnover ₹12 lakhs – ₹20 crores)</li><li>FSSAI Central License (turnover above ₹20 crores)</li><li>FSSAI License Renewal &amp; Modification</li><li>Annual Return Filing for FSSAI</li><li>Advisory on food safety standards &amp; labelling</li></ul>
+                <a href="../index.php#contact" class="btn-primary" style="margin-top:30px;display:inline-block;">Get Your FSSAI License</a>
+            </div></div>
+        </section>
+    </main>
+    <footer id="contact" class="footer" aria-label="Site footer"><div class="container footer-content"><div class="footer-brand"><a href="../index.php" class="logo" style="color:white;">Enn Kha No.1 <span>Audit Firm</span></a><p style="margin-top:20px;opacity:0.8;">Expert auditing, taxation, and business registration in Tiruchirappalli.</p></div><nav class="footer-links" aria-label="Footer links"><h3>Quick Links</h3><ul><li><a href="../index.php">Home</a></li><li><a href="../index.php#services">All Services</a></li><li><a href="food-license.php">Food License (FSSAI)</a></li><li><a href="msme-registration.php">MSME Registration</a></li><li><a href="../index.php#contact">Contact Us</a></li></ul></nav><address class="footer-contact" style="font-style:normal;"><h3>Contact Us</h3><p><i class="fas fa-phone" aria-hidden="true"></i> <a href="tel:+918300258645" style="color:inherit;text-decoration:none;">8300258645</a></p><p><i class="fas fa-envelope" aria-hidden="true"></i> <a href="mailto:mmts2026@ennkha.com" style="color:inherit;text-decoration:none;">mmts2026@ennkha.com</a></p><p><i class="fas fa-map-marker-alt" aria-hidden="true"></i> Kottapattu, Tiruchirappalli - 620004</p></address></div><div class="footer-bottom"><p>Copyright &copy; 2026 EnnKha No.1 Audit Firm. All Rights Reserved. | <a href="../sitemap.xml" style="color:inherit;opacity:0.7;">Sitemap</a></p></div></footer>
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js" defer></script>
+    <script>window.addEventListener('load',function(){if(typeof AOS!=='undefined')AOS.init({once:true,duration:800});});var h=document.getElementById('mobile-toggle'),n=document.querySelector('.nav-links');if(h)h.addEventListener('click',function(){h.classList.toggle('active');n.classList.toggle('active');});document.querySelectorAll('.has-dropdown > a').forEach(function(l){l.addEventListener('click',function(e){if(window.innerWidth<=1024){e.preventDefault();l.parentElement.classList.toggle('active');}});});</script>
+</body></html>
