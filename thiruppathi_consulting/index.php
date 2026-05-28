@@ -19,11 +19,10 @@
     <div class="top-bar">
         <div class="container">
             <div class="top-info">
-                <span><i class="fas fa-map-marker-alt"></i> No. 28, Street No.3, Sri Venkateswara Nagar, Kottapattu,
-                    Tiruchirappalli - 620004</span>
-                <span><i class="fas fa-phone"></i> 8300258645</span>
-                <span><i class="fas fa-envelope"></i> <a href="mailto:mmts2026@ennkha.com"
-                        style="color:inherit;text-decoration:none;">mmts2026@ennkha.com</a></span>
+                <span><i class="fas fa-map-marker-alt"></i> No.2/268, Thoppalampatty, T.Puthur Main Road, Musiri, Tiruchirappalli - 621 211</span>
+                <span><i class="fas fa-phone"></i> 9894970784</span>
+                <span><i class="fas fa-envelope"></i> <a href="mailto:tcconsulting@ennkha.com"
+                        style="color:inherit;text-decoration:none;">tcconsulting@ennkha.com</a></span>
             </div>
             <div class="top-socials">
                 <a href="#"><i class="fab fa-facebook-f"></i></a>
@@ -430,11 +429,11 @@
             </div>
             <div class="footer-contact">
                 <h3>Contact Us</h3>
-                <p><i class="fas fa-user"></i>Thiruppathi M</p>
+                <p><i class="fas fa-user"></i>Thiruppathi R</p>
                 <p><i class="fas fa-phone"></i> 9894970784</p>
                 <p><i class="fas fa-envelope"></i> <a href="mailto:tcconsulting@ennkha.com"
                         style="color:inherit;text-decoration:none;">tcconsulting@ennkha.com</a></p>
-                <p><i class="fas fa-map-marker-alt"></i> <span>No.2/268, Thoppalampatty, Puthur Main Road, Musiri,
+                <p><i class="fas fa-map-marker-alt"></i> <span>No.2/268, Thoppalampatty, T.Puthur Main Road, Musiri,
                         Tiruchirappalli - 621 211
                         Thiruppathi & Co Consulting</span></p>
             </div>
