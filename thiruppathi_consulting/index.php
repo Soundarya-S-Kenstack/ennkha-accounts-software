@@ -12,6 +12,7 @@
         rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <link rel="icon" type="image-x/icon" href="thiruppathi_consulting/logo.png">
 </head>
 
 <body>
@@ -83,7 +84,7 @@ Thiruppathi & Co Consulting</span>
                         <li><a href="#services" data-service="deeds"><span class="dot"></span>Deeds & Documents</a></li>
                     </ul>
                 </li>
-
+                <li><a href="/">Ennkha</a></li>
                 <li>
                     <a href="#contact" class="nav-cta">
                         <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -93,6 +94,13 @@ Thiruppathi & Co Consulting</span>
                                 stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                         Contact Us
+                    </a>
+                </li>
+                <li role="none">
+                    <a href="../admin/" class="nav-cta" role="menuitem" aria-label="Admin Login Portal"
+                        style="background:transparent;border:1px solid currentColor;opacity:0.7;">
+                        <i class="fas fa-lock" style="font-size:12px;" aria-hidden="true"></i>
+                        Admin Login
                     </a>
                 </li>
             </ul>
