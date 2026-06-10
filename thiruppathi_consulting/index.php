@@ -12,16 +12,17 @@
         rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
-    <link rel="icon" type="image-x/icon" href="thiruppathi_consulting/logo.png">
+    <link rel="icon" type="image-x/icon" href="logo.png">
 </head>
 
 <body>
     <div class="top-bar">
         <div class="container">
             <div class="top-info">
-                <span><i class="fas fa-map-marker-alt"></i> No.2/268, Thoppalampatty, T.Puthur Main Road, Musiri, Tiruchirappalli - 621 211
-Thiruppathi & Co Consulting</span>
-                <span><i class="fas fa-phone"></i>  9894970784</span>
+                <span><i class="fas fa-map-marker-alt"></i> No.2/268, Thoppalampatty, T.Puthur Main Road, Musiri,
+                    Tiruchirappalli - 621 211
+                    Thiruppathi & Co Consulting</span>
+                <span><i class="fas fa-phone"></i> 9894970784</span>
                 <span><i class="fas fa-envelope"></i> <a href="mailto:tcconsulting@ennkha.com"
                         style="color:inherit;text-decoration:none;">tcconsulting@ennkha.com</a></span>
             </div>
@@ -123,8 +124,7 @@ Thiruppathi & Co Consulting</span>
         </div>
     </section><br><br><br>
 
-    <section id="about" class="about"
-        style="background-image: url('830d2543-2066-437d-af58-76e04c5a223b.png');">
+    <section id="about" class="about" style="background-image: url('830d2543-2066-437d-af58-76e04c5a223b.png');">
         <div class="container">
             <div class="section-header" data-aos="fade-up">
                 <h2>ABOUT US</h2>
@@ -415,7 +415,8 @@ Thiruppathi & Co Consulting</span>
                             style="font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; color: rgba(211, 217, 225, 1); letter-spacing: 4px; text-transform: uppercase; margin-top: 2px;">Consulting</span>
                     </div>
                 </a>
-                <p style="margin-top: 20px; opacity: 0.8; color: rgba(222, 188, 18, 1);">Expert auditing, taxation, and corporate compliance services
+                <p style="margin-top: 20px; opacity: 0.8; color: rgba(222, 188, 18, 1);">Expert auditing, taxation, and
+                    corporate compliance services
                     under one roof.</p>
             </div>
             <div class="footer-links">
@@ -433,8 +434,9 @@ Thiruppathi & Co Consulting</span>
                 <p><i class="fas fa-phone"></i> 9894970784</p>
                 <p><i class="fas fa-envelope"></i> <a href="mailto:tcconsulting@ennkha.com"
                         style="color:inherit;text-decoration:none;">tcconsulting@ennkha.com</a></p>
-                <p><i class="fas fa-map-marker-alt"></i> <span>No.2/268, Thoppalampatty, T.Puthur Main Road, Musiri, Tiruchirappalli - 621 211
-Thiruppathi & Co Consulting</span></p>
+                <p><i class="fas fa-map-marker-alt"></i> <span>No.2/268, Thoppalampatty, T.Puthur Main Road, Musiri,
+                        Tiruchirappalli - 621 211
+                        Thiruppathi & Co Consulting</span></p>
             </div>
         </div>
         <div class="footer-bottom">
