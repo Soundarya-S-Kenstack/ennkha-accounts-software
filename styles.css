@@ -90,7 +90,7 @@ img {
 }
 
 /* New Navbar Styles */
-nav {
+nav:not(.footer-links) {
     background: var(--white);
     border-bottom: 1px solid var(--border);
     position: sticky;
@@ -100,7 +100,7 @@ nav {
     font-family: 'DM Sans', sans-serif;
 }
 
-nav::before {
+nav:not(.footer-links)::before {
     content: '';
     display: block;
     height: 3px;
