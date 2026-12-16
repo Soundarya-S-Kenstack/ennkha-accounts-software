@@ -41,11 +41,12 @@ export default function SuperInvoiceForm() {
   }, []);
 
   useEffect(() => {
-    if (!user?.franchise_id) return;
-    const q = clientSearch ? `&search=${clientSearch}` : '';
-    api.get(`/clients?limit=500&franchise_id=${user.franchise_id}${q}`)
-      .then(r => setClients(r.data ?? []));
-  }, [clientSearch, user?.franchise_id]);
+    if (!user) return;
+    const params = new URLSearchParams({ limit: '500' });
+    if (user.franchise_id) params.set('franchise_id', user.franchise_id);
+    if (clientSearch)      params.set('search', clientSearch);
+    api.get(`/clients?${params}`).then(r => setClients(r.data ?? []));
+  }, [clientSearch, user?.id, user?.franchise_id]);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -81,7 +82,7 @@ export default function SuperInvoiceForm() {
       } else {
         await api.post('/invoices', payload);
       }
-      navigate('/super/invoices');
+      navigate('/super/invoices/my');
     } catch (err) {
       setError(err.message);
       setSaving(false);

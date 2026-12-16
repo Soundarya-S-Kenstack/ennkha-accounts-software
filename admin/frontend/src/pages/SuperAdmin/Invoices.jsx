@@ -19,12 +19,17 @@ export default function SuperInvoices({ scope = 'franchise' }) {
   const [search, setSearch]           = useState('');
 
   const { data: franchises } = useApi('/franchises/all');
-  const { data, meta, loading, page, setPage } = usePaginated('/invoices', {
-    ...(isMyView ? { franchise_id: user?.franchise_id } : {}),
+
+  // Only fetch once user is loaded to avoid sending undefined/null params.
+  // For "My Invoices": use created_by to scope to super admin's own records.
+  const queryParams = {
+    ...(isMyView ? { created_by: user?.id } : {}),
     ...(!isMyView && franchiseId ? { franchise_id: franchiseId } : {}),
     ...(payStatus   ? { payment_status: payStatus } : {}),
     ...(search      ? { search }                    : {}),
-  });
+  };
+
+  const { data, meta, loading, page, setPage } = usePaginated('/invoices', queryParams, { enabled: !!user });
 
   const columns = [
     {

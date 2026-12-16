@@ -6,6 +6,7 @@ class InvoiceController {
         $franchId = Middleware::scopedFranchiseId($user);
         $status   = Request::query('payment_status', '');
         $clientId = (int) Request::query('client_id', 0);
+        $createdBy = (int) Request::query('created_by', 0);
         $search   = trim(Request::query('search', ''));
         $page     = max(1, (int) Request::query('page', 1));
         $limit    = min(100, max(10, (int) Request::query('limit', 20)));
@@ -16,6 +17,10 @@ class InvoiceController {
         if ($franchId) {
             $where[]  = 'i.franchise_id = ?';
             $params[] = $franchId;
+        }
+        if ($createdBy) {
+            $where[]  = 'i.created_by = ?';
+            $params[] = $createdBy;
         }
         if ($status) {
             $where[]  = 'i.payment_status = ?';

@@ -18,12 +18,17 @@ export default function SuperQuotations({ scope = 'franchise' }) {
   const [search, setSearch]           = useState('');
 
   const { data: franchises } = useApi('/franchises/all');
-  const { data, meta, loading, page, setPage } = usePaginated('/quotations', {
-    ...(isMyView ? { franchise_id: user?.franchise_id } : {}),
+
+  // Only fetch once user is loaded to avoid sending undefined/null params.
+  // For "My Quotations": use created_by to scope to super admin's own records.
+  const queryParams = {
+    ...(isMyView && user?.id ? { created_by: user.id } : {}),
     ...(!isMyView && franchiseId ? { franchise_id: franchiseId } : {}),
-    ...(status      ? { status }                    : {}),
-    ...(search      ? { search }                    : {}),
-  });
+    ...(status      ? { status }              : {}),
+    ...(search      ? { search }              : {}),
+  };
+
+  const { data, meta, loading, page, setPage } = usePaginated('/quotations', queryParams, { enabled: !!user });
 
   const columns = [
     {

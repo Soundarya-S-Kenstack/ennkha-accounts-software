@@ -6,6 +6,7 @@ class QuotationController {
         $franchId = Middleware::scopedFranchiseId($user);
         $status   = Request::query('status', '');
         $clientId = (int) Request::query('client_id', 0);
+        $createdBy = (int) Request::query('created_by', 0);
         $search   = trim(Request::query('search', ''));
         $page     = max(1, (int) Request::query('page', 1));
         $limit    = min(100, max(10, (int) Request::query('limit', 20)));
@@ -16,6 +17,10 @@ class QuotationController {
         if ($franchId) {
             $where[]  = 'q.franchise_id = ?';
             $params[] = $franchId;
+        }
+        if ($createdBy) {
+            $where[]  = 'q.created_by = ?';
+            $params[] = $createdBy;
         }
         if ($status) {
             $where[]  = 'q.status = ?';
@@ -87,7 +92,7 @@ class QuotationController {
             $totals['tax_amount'],
             $totals['discount_amount'],
             $totals['total_amount'],
-            $data['status'] ?? 'draft',
+            in_array($data['status'] ?? '', ['draft','sent','accepted','rejected']) ? $data['status'] : 'draft',
             $data['valid_until'] ?? null,
             $user['user_id'],
         ]);
@@ -119,7 +124,9 @@ class QuotationController {
         $params = [];
 
         if (array_key_exists('valid_until', $data))   { $sets[] = 'valid_until = ?';   $params[] = $data['valid_until']; }
-        if (array_key_exists('status', $data))        { $sets[] = 'status = ?';        $params[] = $data['status']; }
+        if (array_key_exists('status', $data) && in_array($data['status'], ['draft','sent','accepted','rejected'])) {
+            $sets[] = 'status = ?'; $params[] = $data['status'];
+        }
         if (array_key_exists('terms_conditions', $data)) { $sets[] = 'terms_conditions = ?'; $params[] = $data['terms_conditions']; }
 
         if (array_key_exists('service_items', $data) || array_key_exists('amount', $data) || array_key_exists('tax_percent', $data) || array_key_exists('discount_amount', $data)) {

@@ -1,8 +1,8 @@
 <?php
 define('DB_HOST', 'localhost');
-define('DB_NAME', 'u477027099_ennkha_fms');
-define('DB_USER', 'u477027099_ennkha_mnk');
-define('DB_PASS', 'phNxy74Cl:');
+define('DB_NAME', 'ennkha_db');
+define('DB_USER', 'root');
+define('DB_PASS', '');
 define('JWT_SECRET', 'ennkha_jwt_secret_change_this_to_64_random_chars_before_production');
 define('JWT_EXPIRY', 28800); // 8 hours
 

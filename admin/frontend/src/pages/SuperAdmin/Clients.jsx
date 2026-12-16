@@ -12,11 +12,17 @@ export default function SuperAdminClients({ scope = 'my' }) {
   const [search, setSearch]           = useState('');
 
   const { data: franchises } = useApi('/franchises/all');
-  const { data, meta, loading, page, setPage } = usePaginated('/clients', {
-    ...(isMyView ? { franchise_id: user?.franchise_id } : {}),
+
+  // Only fetch once user is loaded to avoid sending undefined/null params.
+  // For "My Clients": scope by the super admin's own franchise_id.
+  // For "Franchise Clients": scope by the selected franchise filter.
+  const queryParams = {
+    ...(isMyView && user?.franchise_id ? { franchise_id: user.franchise_id } : {}),
     ...(!isMyView && franchiseId ? { franchise_id: franchiseId } : {}),
     ...(search ? { search } : {}),
-  });
+  };
+
+  const { data, meta, loading, page, setPage } = usePaginated('/clients', queryParams, { enabled: !!user });
 
   const columns = [
     {

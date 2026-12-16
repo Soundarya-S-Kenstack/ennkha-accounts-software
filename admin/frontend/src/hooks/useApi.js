@@ -28,11 +28,11 @@ export function useApi(path, { immediate = true, deps = [] } = {}) {
   return { data, loading, error, refetch: fetch };
 }
 
-export function usePaginated(basePath, params = {}) {
+export function usePaginated(basePath, params = {}, { enabled = true } = {}) {
   const [page, setPage]       = useState(1);
   const [data, setData]       = useState([]);
   const [meta, setMeta]       = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError]     = useState(null);
 
   const buildUrl = useCallback(() => {
@@ -57,7 +57,10 @@ export function usePaginated(basePath, params = {}) {
     }
   }, [buildUrl]);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => {
+    if (!enabled) { setLoading(false); return; }
+    fetch();
+  }, [fetch, enabled]);
 
   return { data, meta, loading, error, page, setPage, refetch: fetch };
 }
