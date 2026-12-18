@@ -55,11 +55,16 @@ export default function ClientDetail() {
         <div className="card lg:col-span-2 space-y-0">
           <h3 className="font-semibold text-secondary pb-3 border-b border-outline mb-3">Client Information</h3>
           <InfoRow label="Type"          value={client.type_of_org} />
-          <InfoRow label="Date of Birth" value={client.date_of_birth ? new Date(client.date_of_birth).toLocaleDateString('en-IN') : null} />
+          <InfoRow label="Date of Incorporation/Registration" value={client.date_of_incorporation ? new Date(client.date_of_incorporation).toLocaleDateString('en-IN') : null} />
           <InfoRow label="PAN"           value={client.pan} />
           <InfoRow label="Aadhaar"       value={client.aadhaar} />
           <InfoRow label="TAN"           value={client.tan} />
-          <InfoRow label="GST"           value={client.gst} />
+          <InfoRow
+            label={`GST Number${(client.gstins?.length ?? 0) > 1 ? 's' : ''}`}
+            value={client.gstins?.length
+              ? client.gstins.map(g => g.gstin + (Number(g.is_primary) ? ' (Primary)' : '')).join(', ')
+              : client.gst}
+          />
           <InfoRow label="Mobile"        value={client.mobile} />
           <InfoRow label="Email"         value={client.email} />
           <div className="flex items-start gap-3 py-2">

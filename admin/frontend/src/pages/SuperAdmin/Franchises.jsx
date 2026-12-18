@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Building2, ExternalLink } from 'lucide-react';
+import { Plus, Search, Building2, ExternalLink, Trash2, AlertTriangle } from 'lucide-react';
 import { usePaginated } from '../../hooks/useApi.js';
 import { useDistrictCodes } from '../../hooks/useDistrictCodes.js';
 import { api } from '../../api/client.js';
@@ -111,14 +111,58 @@ function FranchiseForm({ onSave, onClose }) {
   );
 }
 
+function DeleteFranchiseAlert({ franchise, onConfirm, onCancel, deleting, error }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm">
+        <div className="p-6 text-center space-y-4">
+          <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center mx-auto">
+            <AlertTriangle size={24} className="text-error" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-secondary text-lg">Delete Franchise?</h3>
+            <p className="text-sm text-slate-500 mt-1">
+              This will permanently remove <span className="font-semibold text-secondary">{franchise.co_name}</span> ({franchise.franchise_code}) and its users. This cannot be undone.
+            </p>
+            {error && <p className="text-sm text-error mt-2">{error}</p>}
+          </div>
+          <div className="flex gap-3 pt-2">
+            <button onClick={onCancel} disabled={deleting} className="btn-secondary flex-1">Cancel</button>
+            <button onClick={onConfirm} disabled={deleting} className="flex-1 btn-primary !bg-error hover:!bg-red-700">
+              {deleting ? 'Deleting…' : 'Yes, Delete'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Franchises() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [modal, setModal]   = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const { data, meta, loading, page, setPage, refetch } = usePaginated(
     '/franchises', { search, status }
   );
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await api.delete(`/franchises/${deleteTarget.id}`);
+      setDeleteTarget(null);
+      refetch();
+    } catch (err) {
+      setDeleteError(err.message);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const columns = [
     { key: 'franchise_code', label: 'Franchise Code', render: v => <span className="font-mono text-xs bg-slate-100 px-2 py-1 rounded">{v}</span> },
@@ -133,9 +177,18 @@ export default function Franchises() {
     { key: 'total_revenue', label: 'Revenue', render: v => <span className="font-semibold text-emerald-700">₹{Number(v||0).toLocaleString('en-IN')}</span> },
     { key: 'status', label: 'Status', render: v => <Badge value={v} /> },
     { key: 'id', label: '', render: (_, row) => (
-      <Link to={`/super/franchises/${row.id}`} className="btn-ghost text-xs py-1.5 px-3">
-        <ExternalLink size={13} /> View
-      </Link>
+      <div className="flex items-center gap-1 justify-end">
+        <Link to={`/super/franchises/${row.id}`} className="btn-ghost text-xs py-1.5 px-3">
+          <ExternalLink size={13} /> View
+        </Link>
+        <button
+          onClick={() => { setDeleteTarget(row); setDeleteError(''); }}
+          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-red-50 text-slate-400 hover:text-error transition-colors"
+          title="Delete franchise"
+        >
+          <Trash2 size={15} />
+        </button>
+      </div>
     )},
   ];
 
@@ -175,6 +228,16 @@ export default function Franchises() {
       <Modal open={modal} onClose={() => setModal(false)} title="Add New Franchise" size="lg">
         <FranchiseForm onSave={() => { setModal(false); refetch(); }} onClose={() => setModal(false)} />
       </Modal>
+
+      {deleteTarget && (
+        <DeleteFranchiseAlert
+          franchise={deleteTarget}
+          onConfirm={handleDelete}
+          onCancel={() => setDeleteTarget(null)}
+          deleting={deleting}
+          error={deleteError}
+        />
+      )}
     </div>
   );
 }

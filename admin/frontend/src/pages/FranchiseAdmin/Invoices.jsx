@@ -2,73 +2,34 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, AlertTriangle, Search } from 'lucide-react';
 import { usePaginated } from '../../hooks/useApi.js';
-import { api } from '../../api/client.js';
 import DataTable from '../../components/DataTable.jsx';
-import Badge from '../../components/Badge.jsx';
-import Modal from '../../components/Modal.jsx';
 import DocActions from '../../components/DocActions.jsx';
+import InlineStatusSelect from '../../components/InlineStatusSelect.jsx';
+import PaymentModal from '../../components/PaymentModal.jsx';
 
 const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
 const PAYMENT_STATUSES = ['','unpaid','partial','paid'];
-
-function PaymentModal({ invoice, onClose, onSave }) {
-  const [method, setMethod] = useState('Cash');
-  const [full, setFull]     = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      await api.post(`/invoices/${invoice.id}/pay`, { payment_method: method, full_payment: full });
-      onSave();
-    } catch(e) { alert(e.message); }
-    finally { setSaving(false); }
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="bg-primary-50 rounded-xl p-4 text-sm">
-        <div className="font-semibold">{invoice.invoice_no}</div>
-        <div className="text-slate-500">{invoice.client_name}</div>
-        <div className="font-bold text-primary text-lg mt-1">{fmt(invoice.total_amount)}</div>
-      </div>
-      <div>
-        <label className="label">Payment Method</label>
-        <select className="input" value={method} onChange={e => setMethod(e.target.value)}>
-          <option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option><option>Online</option>
-        </select>
-      </div>
-      <div>
-        <label className="label">Payment Type</label>
-        <div className="flex gap-4">
-          <label className="flex items-center gap-2 text-sm cursor-pointer">
-            <input type="radio" checked={full} onChange={() => setFull(true)} className="accent-primary" />
-            <span>Full Payment</span>
-          </label>
-          <label className="flex items-center gap-2 text-sm cursor-pointer">
-            <input type="radio" checked={!full} onChange={() => setFull(false)} className="accent-primary" />
-            <span>Partial Payment</span>
-          </label>
-        </div>
-      </div>
-      <div className="flex gap-3 pt-2">
-        <button onClick={onClose} className="btn-secondary flex-1 justify-center">Cancel</button>
-        <button onClick={handleSave} disabled={saving} className="btn-primary flex-1 justify-center">
-          {saving ? 'Recording…' : 'Record Payment'}
-        </button>
-      </div>
-    </div>
-  );
-}
+const EDITABLE_PAYMENT_OPTIONS = [
+  { value: 'unpaid',  label: 'Unpaid' },
+  { value: 'partial', label: 'Partial' },
+  { value: 'paid',    label: 'Paid' },
+];
 
 export default function Invoices() {
   const [payStatus, setPayStatus] = useState('');
   const [search, setSearch] = useState('');
-  const [payModal, setPayModal]   = useState(null);
+  const [payTarget, setPayTarget] = useState(null);
   const { data, meta, loading, setPage, refetch } = usePaginated('/invoices', {
     ...(payStatus ? { payment_status: payStatus } : {}),
     ...(search ? { search } : {}),
   });
+
+  // Changing status to partial/paid opens the modal so an amount can be entered
+  const handleStatusChange = async (id, next) => {
+    if (next === 'unpaid') throw new Error('Cannot revert a payment back to unpaid');
+    const row = data.find(r => String(r.id) === String(id));
+    if (row) setPayTarget({ invoice: row, mode: next });
+  };
 
   const columns = [
     {
@@ -89,24 +50,45 @@ export default function Invoices() {
         </div>
       )
     },
-    { key: 'service_type', label: 'Service', render: v => v || '—' },
     { key: 'total_amount', label: 'Amount', render: v => <span className="font-semibold">{fmt(v)}</span> },
+    {
+      key: 'amount_received', label: 'Received',
+      render: (v, row) => (
+        <div className="text-xs">
+          <div className="font-semibold text-emerald-600">{fmt(v)}</div>
+          {Number(row.outstanding_amount) > 0 && (
+            <div className="text-amber-600">Due {fmt(row.outstanding_amount)}</div>
+          )}
+        </div>
+      ),
+    },
     { key: 'payment_status', label: 'Status', render: (v, row) => (
       <div className="flex flex-col gap-1">
-        <Badge value={v} />
+        <InlineStatusSelect
+          value={v}
+          options={EDITABLE_PAYMENT_OPTIONS}
+          disabled={v === 'paid'}
+          onSave={next => handleStatusChange(row.id, next)}
+        />
         {row.is_overdue == 1 && <span className="badge-error">Overdue</span>}
       </div>
     )},
     { key: 'due_date', label: 'Due', render: v => v ? new Date(v).toLocaleDateString('en-IN') : '—' },
     {
       key: 'id', label: 'Actions',
+      // A created invoice is a finalized document — no Edit action.
       render: (id, row) => (
         <DocActions path={`/invoices/${id}/pdf`} filename={`${row.invoice_no}.pdf`}>
           {row.payment_status !== 'paid' && (
             <>
               <div className="w-px h-4 bg-slate-200 mx-0.5" />
-              <Link to={`/invoices/${id}/edit`} className="btn-ghost text-xs py-1 px-2">Edit</Link>
-              <button onClick={() => setPayModal(row)} className="btn-ghost text-xs py-1 px-2 text-emerald-600 hover:bg-emerald-50">Pay</button>
+              <button
+                type="button"
+                onClick={() => setPayTarget({ invoice: row, mode: 'partial' })}
+                className="btn-ghost text-xs py-1 px-2 text-emerald-600 hover:bg-emerald-50"
+              >
+                Payment
+              </button>
             </>
           )}
         </DocActions>
@@ -152,15 +134,13 @@ export default function Invoices() {
         emptyMessage="No invoices yet."
       />
 
-      {payModal && (
-        <Modal open title={`Record Payment — ${payModal.invoice_no}`} onClose={() => setPayModal(null)}>
-          <PaymentModal
-            invoice={payModal}
-            onClose={() => setPayModal(null)}
-            onSave={() => { setPayModal(null); refetch(); }}
-          />
-        </Modal>
-      )}
+      <PaymentModal
+        open={Boolean(payTarget)}
+        invoice={payTarget?.invoice}
+        mode={payTarget?.mode}
+        onClose={() => setPayTarget(null)}
+        onSaved={refetch}
+      />
     </div>
   );
 }

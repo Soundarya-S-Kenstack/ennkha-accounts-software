@@ -55,10 +55,14 @@ class FranchiseController {
         $path = parse_url($raw, PHP_URL_PATH) ?: $raw;
         $path = str_replace('\\', '/', $path);
         $rel  = ltrim($path, '/');
-        $pos  = strripos($rel, 'uploads/');
+        $pos = strripos($rel, 'files/');
+        if ($pos === false) {
+            $pos = strripos($rel, 'uploads/');
+        }
         if ($pos === false) return $raw;
 
-        $tail = ltrim(substr($rel, $pos + strlen('uploads/')), '/');
+        $markerLen = strripos($rel, 'files/') !== false ? strlen('files/') : strlen('uploads/');
+        $tail = ltrim(substr($rel, $pos + $markerLen), '/');
         return UPLOAD_URL_PREFIX . $tail;
     }
 

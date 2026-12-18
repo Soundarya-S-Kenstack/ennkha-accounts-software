@@ -152,6 +152,66 @@ class ReportController {
         Response::success($stmt->fetchAll());
     }
 
+    /** Lists the report types available to the current user. */
+    public static function catalog(): void {
+        Middleware::requireAuth();
+        $types = [];
+        foreach (ReportBuilder::TYPES as $slug => $label) {
+            $types[] = ['type' => $slug, 'label' => $label];
+        }
+        Response::success(['types' => $types, 'formats' => ReportExporter::FORMATS]);
+    }
+
+    /** Returns one report as JSON for on-screen display. */
+    public static function run(string $type): void {
+        $user = Middleware::requireAuth();
+        if (!ReportBuilder::isType($type)) Response::error('Unknown report type', 404);
+
+        $filters = ReportBuilder::filters($user);
+        self::assertScope($user, $filters);
+
+        $report = ReportBuilder::build($type, $filters);
+        Response::success([
+            'type'    => $type,
+            'title'   => $report['title'],
+            'columns' => $report['columns'],
+            'rows'    => $report['rows'],
+            'summary' => $report['summary'],
+            'filters' => $filters,
+        ]);
+    }
+
+    /** Downloads one report as CSV, Excel or PDF. */
+    public static function export(string $type, string $format): void {
+        $user = Middleware::requireAuth();
+        if (!ReportBuilder::isType($type))       Response::error('Unknown report type', 404);
+        if (!ReportExporter::isFormat($format))  Response::error('Unsupported export format', 422);
+
+        $filters = ReportBuilder::filters($user);
+        self::assertScope($user, $filters);
+
+        $report = ReportBuilder::build($type, $filters);
+        ReportExporter::send(
+            $format,
+            $report['title'],
+            $report['columns'],
+            $report['rows'],
+            ReportBuilder::metaFor($filters)
+        );
+    }
+
+    /**
+     * A franchise user may only ever report on their own franchise.
+     * scopedFranchiseId already forces this, so this guards the super-admin
+     * path where franchise_id arrives from the query string.
+     */
+    private static function assertScope(array $user, array $filters): void {
+        if ($user['role'] === 'super_admin') return;
+        if ((int)($filters['franchise_id'] ?? 0) !== (int)$user['franchise_id']) {
+            Response::error('Forbidden — not your franchise', 403);
+        }
+    }
+
     public static function servicesIndex(): void {
         Middleware::requireAuth();
         $db       = Database::getInstance();

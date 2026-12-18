@@ -31,24 +31,31 @@ class QuotationController {
             $params[] = $clientId;
         }
         if ($search) {
-            $where[]  = '(q.quotation_no LIKE ? OR c.name LIKE ? OR q.service_type LIKE ? OR CAST(q.service_items AS CHAR) LIKE ?)';
+            // Draft (not yet saved) clients are matched through draft_client
+            $where[]  = '(q.quotation_no LIKE ? OR c.name LIKE ? OR q.service_type LIKE ? OR CAST(q.service_items AS CHAR) LIKE ?
+                          OR CAST(q.draft_client AS CHAR) LIKE ?)';
             $s        = "%$search%";
-            $params   = [...$params, $s, $s, $s, $s];
+            $params   = [...$params, $s, $s, $s, $s, $s];
+        }
+        if ($fy = trim((string) Request::query('financial_year', ''))) {
+            $where[]  = 'q.financial_year = ?';
+            $params[] = $fy;
         }
         $ws = implode(' AND ', $where);
 
-        $countStmt = $db->prepare("SELECT COUNT(*) FROM quotations q JOIN clients c ON c.id = q.client_id WHERE $ws");
+        // LEFT JOIN: a quotation for a fresh client has no clients row yet
+        $countStmt = $db->prepare("SELECT COUNT(*) FROM quotations q LEFT JOIN clients c ON c.id = q.client_id WHERE $ws");
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
 
         $stmt = $db->prepare("SELECT q.*, c.name AS client_name, c.client_ref_no, f.co_name AS franchise_name
             FROM quotations q
-            JOIN clients c ON c.id = q.client_id
+            LEFT JOIN clients c ON c.id = q.client_id
             JOIN franchises f ON f.id = q.franchise_id
             WHERE $ws ORDER BY q.created_at DESC LIMIT $limit OFFSET $offset");
         $stmt->execute($params);
 
-        Response::paginated($stmt->fetchAll(), $total, $page, $limit);
+        Response::paginated(array_map([self::class, 'withDraftClient'], $stmt->fetchAll()), $total, $page, $limit);
     }
 
     public static function store(): void {
@@ -56,16 +63,38 @@ class QuotationController {
         $data = Request::body();
         $db   = Database::getInstance();
 
-        if (empty($data['client_id'])) Response::error('client_id required', 422);
-        $cStmt = $db->prepare('SELECT franchise_id FROM clients WHERE id = ?');
-        $cStmt->execute([(int)$data['client_id']]);
-        $clientRow = $cStmt->fetch();
-        if (!$clientRow) Response::error('Client not found', 404);
-        $franchId = (int)$clientRow['franchise_id'];
+        // A quotation is raised either against an existing client or against a
+        // fresh one captured inline. The inline client stays in draft_client and
+        // is only written to Client Master once the quotation is accepted.
+        $clientId    = !empty($data['client_id']) ? (int)$data['client_id'] : null;
+        $draftClient = self::sanitizeDraftClient($data['draft_client'] ?? null);
+
+        if (!$clientId && !$draftClient) {
+            Response::error('Select an existing client or enter new client details', 422);
+        }
+
+        if ($clientId) {
+            $cStmt = $db->prepare('SELECT franchise_id FROM clients WHERE id = ?');
+            $cStmt->execute([$clientId]);
+            $clientRow = $cStmt->fetch();
+            if (!$clientRow) Response::error('Client not found', 404);
+            $franchId    = (int)$clientRow['franchise_id'];
+            $draftClient = null;
+        } else {
+            // A new client belongs to the franchise raising the quotation
+            $franchId = (int)$user['franchise_id'];
+        }
         if (!$franchId) Response::error('franchise_id required', 422);
+        Middleware::assertOwnership($user, $franchId);
+
         $items = BillingCalculator::sanitizeItems($data);
         if (empty($items)) Response::error('At least one service item is required', 422);
         $totals = BillingCalculator::totals($items, $data['discount_amount'] ?? 0);
+
+        $financialYear = trim((string)($data['financial_year'] ?? '')) ?: Validator::currentFinancialYear();
+        if (!Validator::isFinancialYear($financialYear)) {
+            Response::error('Validation failed', 422, ['financial_year' => 'Financial year must look like 2025-26']);
+        }
 
         $stmt = $db->prepare('SELECT alpha_code FROM franchises WHERE id = ?');
         $stmt->execute([$franchId]);
@@ -74,30 +103,46 @@ class QuotationController {
 
         $seq    = CodeGenerator::nextQuotationSeq($franchId);
         $qtNo   = CodeGenerator::quotationNo($fr['alpha_code'], $seq);
+        $status = in_array($data['status'] ?? '', ['draft','sent','accepted','rejected']) ? $data['status'] : 'draft';
 
-        $stmt = $db->prepare('INSERT INTO quotations
-            (franchise_id, client_id, quotation_no, service_type, description, terms_conditions,
-             service_items, amount, tax_percent, tax_amount, discount_amount, total_amount, status, valid_until, created_by)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-        $stmt->execute([
-            $franchId,
-            (int)$data['client_id'],
-            $qtNo,
-            BillingCalculator::serviceType($items),
-            BillingCalculator::description($items),
-            $data['terms_conditions'] ?? null,
-            BillingCalculator::encodeItems($items),
-            $totals['amount'],
-            $totals['tax_percent'],
-            $totals['tax_amount'],
-            $totals['discount_amount'],
-            $totals['total_amount'],
-            in_array($data['status'] ?? '', ['draft','sent','accepted','rejected']) ? $data['status'] : 'draft',
-            $data['valid_until'] ?? null,
-            $user['user_id'],
-        ]);
+        $db->beginTransaction();
+        try {
+            // Created directly as accepted → promote the draft client immediately
+            if ($draftClient && $status === 'accepted') {
+                $clientId    = self::promoteDraftClient($db, $franchId, $draftClient);
+                $draftClient = null;
+            }
 
-        $id  = (int) $db->lastInsertId();
+            $stmt = $db->prepare('INSERT INTO quotations
+                (franchise_id, client_id, draft_client, quotation_no, financial_year, service_type, description, terms_conditions,
+                 service_items, amount, tax_percent, tax_amount, discount_amount, total_amount, status, valid_until, created_by)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+            $stmt->execute([
+                $franchId,
+                $clientId,
+                $draftClient ? json_encode($draftClient, JSON_UNESCAPED_SLASHES) : null,
+                $qtNo,
+                $financialYear,
+                BillingCalculator::serviceType($items),
+                BillingCalculator::description($items),
+                $data['terms_conditions'] ?? null,
+                BillingCalculator::encodeItems($items),
+                $totals['amount'],
+                $totals['tax_percent'],
+                $totals['tax_amount'],
+                $totals['discount_amount'],
+                $totals['total_amount'],
+                $status,
+                $data['valid_until'] ?? null,
+                $user['user_id'],
+            ]);
+            $id = (int) $db->lastInsertId();
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollBack();
+            throw $e;
+        }
+
         Response::success(self::findById($id), 'Quotation created', 201);
     }
 
@@ -124,10 +169,29 @@ class QuotationController {
         $params = [];
 
         if (array_key_exists('valid_until', $data))   { $sets[] = 'valid_until = ?';   $params[] = $data['valid_until']; }
+
+        // Accepting a quotation promotes its draft client into Client Master.
+        $newStatus     = null;
+        $promotedId    = null;
         if (array_key_exists('status', $data) && in_array($data['status'], ['draft','sent','accepted','rejected'])) {
-            $sets[] = 'status = ?'; $params[] = $data['status'];
+            $newStatus = $data['status'];
+            $sets[] = 'status = ?'; $params[] = $newStatus;
         }
         if (array_key_exists('terms_conditions', $data)) { $sets[] = 'terms_conditions = ?'; $params[] = $data['terms_conditions']; }
+
+        if (array_key_exists('financial_year', $data)) {
+            $fy = trim((string)$data['financial_year']);
+            if ($fy !== '' && !Validator::isFinancialYear($fy)) {
+                Response::error('Validation failed', 422, ['financial_year' => 'Financial year must look like 2025-26']);
+            }
+            $sets[] = 'financial_year = ?'; $params[] = $fy ?: null;
+        }
+
+        // Allow editing the still-unsaved client details
+        if (array_key_exists('draft_client', $data) && !$qt['client_id']) {
+            $draft = self::sanitizeDraftClient($data['draft_client']);
+            if ($draft) { $sets[] = 'draft_client = ?'; $params[] = json_encode($draft, JSON_UNESCAPED_SLASHES); }
+        }
 
         if (array_key_exists('service_items', $data) || array_key_exists('amount', $data) || array_key_exists('tax_percent', $data) || array_key_exists('discount_amount', $data)) {
             $items = BillingCalculator::sanitizeItems($data, $qt);
@@ -145,9 +209,130 @@ class QuotationController {
         }
 
         if (empty($sets)) Response::error('No fields to update', 422);
-        $params[] = (int)$id;
-        $db->prepare('UPDATE quotations SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($params);
-        Response::success(self::findById((int)$id), 'Quotation updated');
+
+        $db->beginTransaction();
+        try {
+            // Acceptance is the point at which a fresh client becomes permanent.
+            if ($newStatus === 'accepted' && empty($qt['client_id'])) {
+                $draft = self::sanitizeDraftClient($qt['draft_client'] ?? null);
+                if (!$draft) {
+                    Response::error('This quotation has no client details to save', 422);
+                }
+                $promotedId = self::promoteDraftClient($db, (int)$qt['franchise_id'], $draft);
+                $sets[]     = 'client_id = ?';    $params[] = $promotedId;
+                $sets[]     = 'draft_client = ?'; $params[] = null;
+            }
+
+            $params[] = (int)$id;
+            $db->prepare('UPDATE quotations SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($params);
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollBack();
+            throw $e;
+        }
+
+        $message = $promotedId ? 'Quotation accepted — client saved to Client Master' : 'Quotation updated';
+        Response::success(self::findById((int)$id), $message);
+    }
+
+    /**
+     * Normalizes and validates inline client details captured on a quotation.
+     * Returns null when nothing usable was supplied.
+     */
+    private static function sanitizeDraftClient(mixed $raw): ?array {
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : null;
+        }
+        if (!is_array($raw)) return null;
+
+        $name = trim((string)($raw['name'] ?? ''));
+        if ($name === '') return null;
+
+        $fields = ['type_of_org','date_of_incorporation','pan','aadhaar','tan','gst',
+                   'address_line1','address_line2','address_line3','district','state',
+                   'country','pin_code','mobile','email','reference_note'];
+        $draft = ['name' => $name];
+        foreach ($fields as $f) {
+            $value = trim((string)($raw[$f] ?? ''));
+            if ($value !== '') {
+                $draft[$f] = in_array($f, ['pan','tan','gst'], true) ? Validator::normalize($value) : $value;
+            }
+        }
+
+        [$gstins, $gstErrors] = Validator::gstinList($raw['gstins'] ?? []);
+        Validator::failIfErrors(array_merge(Validator::clientFields($draft), $gstErrors));
+        if ($gstins) $draft['gstins'] = $gstins;
+
+        return $draft;
+    }
+
+    /**
+     * Writes a draft client into Client Master. When the PAN already belongs to
+     * a client in this franchise, that existing client is reused instead.
+     */
+    private static function promoteDraftClient(PDO $db, int $franchiseId, array $draft): int {
+        if (!empty($draft['pan'])) {
+            $stmt = $db->prepare('SELECT id FROM clients WHERE pan = ? AND franchise_id = ?');
+            $stmt->execute([$draft['pan'], $franchiseId]);
+            $existing = $stmt->fetch();
+            if ($existing) return (int)$existing['id'];
+        }
+
+        $stmt = $db->prepare('SELECT alpha_code, franchise_no FROM franchises WHERE id = ?');
+        $stmt->execute([$franchiseId]);
+        $fr = $stmt->fetch();
+        if (!$fr) Response::error('Franchise not found', 404);
+
+        $enrolNo     = CodeGenerator::nextEnrolNo($franchiseId);
+        $clientRefNo = CodeGenerator::clientRefNo($draft['name'], $enrolNo, $fr['alpha_code'], $fr['franchise_no']);
+
+        $gstins     = $draft['gstins'] ?? [];
+        $primaryGst = null;
+        foreach ($gstins as $row) {
+            if (!empty($row['is_primary'])) { $primaryGst = $row['gstin']; break; }
+        }
+        $primaryGst = $primaryGst ?? ($gstins[0]['gstin'] ?? ($draft['gst'] ?? null));
+
+        $stmt = $db->prepare('INSERT INTO clients
+            (franchise_id, client_ref_no, enrol_no, first_letter, type_of_org, name,
+             date_of_incorporation, pan, aadhaar, tan, gst,
+             address_line1, address_line2, address_line3, district, state, country, pin_code,
+             mobile, email, reference_note)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+        $stmt->execute([
+            $franchiseId,
+            $clientRefNo,
+            sprintf('%03d', $enrolNo),
+            strtoupper($draft['name'][0]),
+            $draft['type_of_org'] ?? null,
+            $draft['name'],
+            $draft['date_of_incorporation'] ?? null,
+            $draft['pan'] ?? null,
+            $draft['aadhaar'] ?? null,
+            $draft['tan'] ?? null,
+            $primaryGst,
+            $draft['address_line1'] ?? null,
+            $draft['address_line2'] ?? null,
+            $draft['address_line3'] ?? null,
+            $draft['district'] ?? null,
+            $draft['state'] ?? null,
+            $draft['country'] ?? 'India',
+            $draft['pin_code'] ?? null,
+            $draft['mobile'] ?? null,
+            $draft['email'] ?? null,
+            $draft['reference_note'] ?? null,
+        ]);
+        $clientId = (int)$db->lastInsertId();
+
+        if ($gstins) {
+            $ins = $db->prepare('INSERT INTO client_gstins (client_id, gstin, state_code, trade_name, is_primary) VALUES (?,?,?,?,?)');
+            foreach ($gstins as $row) {
+                $ins->execute([$clientId, $row['gstin'], $row['state_code'], $row['trade_name'], $row['gstin'] === $primaryGst ? 1 : 0]);
+            }
+        }
+
+        return $clientId;
     }
 
     public static function convert(string $id): void {
@@ -173,32 +358,49 @@ class QuotationController {
         $data    = Request::body();
         $dueDate = $data['due_date'] ?? date('Y-m-d', strtotime('+30 days'));
 
-        $stmt = $db->prepare('INSERT INTO invoices
-            (franchise_id, client_id, quotation_id, invoice_no, service_type, description, terms_conditions,
-             service_items, amount, tax_percent, tax_amount, discount_amount, total_amount, payment_status, due_date, created_by)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-        $stmt->execute([
-            $qt['franchise_id'],
-            $qt['client_id'],
-            $qt['id'],
-            $invNo,
-            $qt['service_type'],
-            $qt['description'],
-            $qt['terms_conditions'] ?? null,
-            BillingCalculator::encodeItems(BillingCalculator::decodeItems($qt)),
-            $qt['amount'],
-            $qt['tax_percent'],
-            $qt['tax_amount'] ?? ($qt['amount'] * $qt['tax_percent'] / 100),
-            $qt['discount_amount'] ?? 0,
-            $qt['total_amount'],
-            'unpaid',
-            $dueDate,
-            $user['user_id'],
-        ]);
-        $invId = (int)$db->lastInsertId();
+        $db->beginTransaction();
+        try {
+            // Converting implies acceptance, so a draft client is saved now.
+            $clientId = $qt['client_id'] ? (int)$qt['client_id'] : null;
+            if (!$clientId) {
+                $draft = self::sanitizeDraftClient($qt['draft_client'] ?? null);
+                if (!$draft) Response::error('This quotation has no client details to save', 422);
+                $clientId = self::promoteDraftClient($db, (int)$qt['franchise_id'], $draft);
+            }
 
-        // Mark quotation as converted
-        $db->prepare('UPDATE quotations SET status = ? WHERE id = ?')->execute(['converted', $id]);
+            $stmt = $db->prepare('INSERT INTO invoices
+                (franchise_id, client_id, quotation_id, invoice_no, financial_year, service_type, description, terms_conditions,
+                 service_items, amount, tax_percent, tax_amount, discount_amount, total_amount, payment_status, due_date, created_by)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+            $stmt->execute([
+                $qt['franchise_id'],
+                $clientId,
+                $qt['id'],
+                $invNo,
+                $qt['financial_year'] ?? Validator::currentFinancialYear(),
+                $qt['service_type'],
+                $qt['description'],
+                $qt['terms_conditions'] ?? null,
+                BillingCalculator::encodeItems(BillingCalculator::decodeItems($qt)),
+                $qt['amount'],
+                $qt['tax_percent'],
+                $qt['tax_amount'] ?? ($qt['amount'] * $qt['tax_percent'] / 100),
+                $qt['discount_amount'] ?? 0,
+                $qt['total_amount'],
+                'unpaid',
+                $dueDate,
+                $user['user_id'],
+            ]);
+            $invId = (int)$db->lastInsertId();
+
+            // Mark quotation as converted and attach the now-saved client
+            $db->prepare('UPDATE quotations SET status = ?, client_id = ?, draft_client = NULL WHERE id = ?')
+               ->execute(['converted', $clientId, $id]);
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollBack();
+            throw $e;
+        }
 
         Response::success(['invoice_id' => $invId, 'invoice_no' => $invNo], 'Converted to invoice', 201);
     }
@@ -214,16 +416,22 @@ class QuotationController {
         $fStmt->execute([$qt['franchise_id']]);
         $fr = $fStmt->fetch();
 
-        $cStmt  = $db->prepare('SELECT * FROM clients WHERE id = ?');
-        $cStmt->execute([$qt['client_id']]);
-        $cl = $cStmt->fetch();
+        // A quotation for an unsaved client renders straight from draft_client
+        if ($qt['client_id']) {
+            $cStmt = $db->prepare('SELECT * FROM clients WHERE id = ?');
+            $cStmt->execute([$qt['client_id']]);
+            $cl = $cStmt->fetch();
+            $cl['gstins'] = ClientController::fetchGstins($db, (int)$qt['client_id']);
+        } else {
+            $cl = ($qt['draft_client'] ?? []) + ['client_ref_no' => 'Not yet saved'];
+        }
 
         $content = PdfGenerator::quotation($qt, $fr, $cl);
 
         // Check if TCPDF was used (binary) or HTML was returned
         if (substr($content, 0, 4) === '%PDF') {
             header('Content-Type: application/pdf');
-            $filename = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $cl['name']) . '_' . preg_replace('/[^a-zA-Z0-9_\-]/', '_', $qt['quotation_no']) . '.pdf';
+            $filename = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $cl['name'] ?? 'Client') . '_' . preg_replace('/[^a-zA-Z0-9_\-]/', '_', $qt['quotation_no']) . '.pdf';
             header('Content-Disposition: attachment; filename="' . $filename . '"');
             echo $content;
         } else {
@@ -237,13 +445,34 @@ class QuotationController {
         $db   = Database::getInstance();
         $stmt = $db->prepare('SELECT q.*, c.name AS client_name, c.client_ref_no, f.co_name AS franchise_name, f.alpha_code
             FROM quotations q
-            JOIN clients c ON c.id = q.client_id
+            LEFT JOIN clients c ON c.id = q.client_id
             JOIN franchises f ON f.id = q.franchise_id
             WHERE q.id = ?');
         $stmt->execute([$id]);
         $row = $stmt->fetch() ?: null;
         if ($row) {
             $row['service_items'] = BillingCalculator::decodeItems($row);
+            $row = self::withDraftClient($row);
+        }
+        return $row;
+    }
+
+    /**
+     * Decodes draft_client and surfaces its name so list views can render a
+     * client label whether the client is saved or still a draft.
+     */
+    private static function withDraftClient(array $row): array {
+        $draft = $row['draft_client'] ?? null;
+        if (is_string($draft) && $draft !== '') {
+            $decoded = json_decode($draft, true);
+            $row['draft_client'] = is_array($decoded) ? $decoded : null;
+        }
+        if (empty($row['client_id']) && !empty($row['draft_client']['name'])) {
+            $row['client_name']   = $row['draft_client']['name'];
+            $row['client_ref_no'] = 'Unsaved';
+            $row['is_draft_client'] = true;
+        } else {
+            $row['is_draft_client'] = false;
         }
         return $row;
     }

@@ -4,6 +4,8 @@ import { ArrowLeft, Save } from 'lucide-react';
 import { api } from '../../api/client.js';
 import { useDistrictCodes } from '../../hooks/useDistrictCodes.js';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
+import GstinFields, { normalizeGstins, serializeGstins } from '../../components/GstinFields.jsx';
+import { validateClient } from '../../utils/validators.js';
 
 const ORG_TYPES = ['Individual','HUF','Firm','BOI','AOP','Trust','Society','LLP','Company'];
 const STATES = [
@@ -15,11 +17,12 @@ const STATES = [
   'Andaman & Nicobar Islands','Dadra & Nagar Haveli','Daman & Diu','Lakshadweep',
 ];
 
-function Field({ label, children }) {
+function Field({ label, children, error }) {
   return (
     <div>
       <label className="label">{label}</label>
       {children}
+      {error && <p className="mt-1 text-xs font-medium text-error">{error}</p>}
     </div>
   );
 }
@@ -31,8 +34,8 @@ export default function SuperAdminClientForm() {
   const districts = useDistrictCodes();
 
   const [form, setForm] = useState({
-    name: '', type_of_org: 'Individual', date_of_birth: '',
-    pan: '', aadhaar: '', tan: '', gst: '',
+    name: '', type_of_org: 'Individual', date_of_incorporation: '',
+    pan: '', aadhaar: '', tan: '', gstins: [],
     address_line1: '', address_line2: '', address_line3: '',
     district: '', state: 'Tamil Nadu', country: 'India', pin_code: '',
     mobile: '', email: '', it_password: '', reference_note: '',
@@ -40,26 +43,43 @@ export default function SuperAdminClientForm() {
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving]   = useState(false);
   const [error, setError]     = useState('');
+  const [errors, setErrors]   = useState({});
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   useEffect(() => {
     if (!isEdit) return;
     api.get(`/clients/${id}`)
-      .then(r => { if (r?.data) setForm(prev => ({ ...prev, ...r.data })); })
+      .then(r => {
+        if (r?.data) setForm(prev => ({
+          ...prev,
+          ...r.data,
+          date_of_incorporation: r.data.date_of_incorporation || '',
+          gstins: normalizeGstins(r.data),
+        }));
+      })
       .finally(() => setLoading(false));
   }, [id]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const found = validateClient(form);
+    setErrors(found);
+    if (Object.keys(found).length) {
+      setError('Please correct the highlighted fields.');
+      return;
+    }
+
     setSaving(true);
     setError('');
     try {
+      const payload = { ...form, gstins: serializeGstins(form.gstins) };
       if (isEdit) {
-        await api.put(`/clients/${id}`, form);
+        await api.put(`/clients/${id}`, payload);
         navigate(`/super/clients/${id}`);
       } else {
-        const res = await api.post('/clients', form);
+        const res = await api.post('/clients', payload);
         navigate(`/super/clients/${res.data.id}`);
       }
     } catch (err) {
@@ -88,7 +108,7 @@ export default function SuperAdminClientForm() {
         <div className="card space-y-4">
           <h3 className="font-semibold text-secondary border-b border-outline pb-3">Basic Information</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Full Name *">
+            <Field label="Full Name *" error={errors.name}>
               <input className="input" value={form.name} onChange={e => set('name', e.target.value)} required placeholder="As per PAN card" />
             </Field>
             <Field label="Type of Organisation">
@@ -96,27 +116,28 @@ export default function SuperAdminClientForm() {
                 {ORG_TYPES.map(t => <option key={t}>{t}</option>)}
               </select>
             </Field>
-            <Field label="Date of Birth">
-              <input className="input" type="date" value={form.date_of_birth} onChange={e => set('date_of_birth', e.target.value)} />
+            <Field label="Date of Incorporation/Registration" error={errors.date_of_incorporation}>
+              <input className="input" type="date" max={new Date().toISOString().split('T')[0]} value={form.date_of_incorporation} onChange={e => set('date_of_incorporation', e.target.value)} />
             </Field>
           </div>
         </div>
 
         <div className="card space-y-4">
           <h3 className="font-semibold text-secondary border-b border-outline pb-3">Tax Identifiers</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Field label="PAN">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Field label="PAN" error={errors.pan}>
               <input className="input font-mono uppercase" maxLength={10} value={form.pan} onChange={e => set('pan', e.target.value.toUpperCase())} placeholder="ABCDE1234F" />
             </Field>
-            <Field label="Aadhaar">
+            <Field label="Aadhaar" error={errors.aadhaar}>
               <input className="input font-mono" maxLength={12} value={form.aadhaar} onChange={e => set('aadhaar', e.target.value)} placeholder="xxxx xxxx xxxx" />
             </Field>
-            <Field label="TAN">
+            <Field label="TAN" error={errors.tan}>
               <input className="input font-mono uppercase" maxLength={10} value={form.tan} onChange={e => set('tan', e.target.value.toUpperCase())} placeholder="ABCD12345E" />
             </Field>
-            <Field label="GST">
-              <input className="input font-mono uppercase" maxLength={15} value={form.gst} onChange={e => set('gst', e.target.value.toUpperCase())} placeholder="22AAAAA0000A1Z5" />
-            </Field>
+          </div>
+          <div>
+            <label className="label">GST Numbers</label>
+            <GstinFields value={form.gstins} onChange={v => set('gstins', v)} errors={errors} />
           </div>
         </div>
 
@@ -146,7 +167,7 @@ export default function SuperAdminClientForm() {
                 {STATES.map(s => <option key={s}>{s}</option>)}
               </select>
             </Field>
-            <Field label="PIN Code">
+            <Field label="PIN Code" error={errors.pin_code}>
               <input className="input" maxLength={6} value={form.pin_code} onChange={e => set('pin_code', e.target.value)} placeholder="620001" />
             </Field>
             <Field label="Country">
@@ -158,10 +179,10 @@ export default function SuperAdminClientForm() {
         <div className="card space-y-4">
           <h3 className="font-semibold text-secondary border-b border-outline pb-3">Contact & Credentials</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Mobile">
+            <Field label="Mobile" error={errors.mobile}>
               <input className="input" type="tel" maxLength={15} value={form.mobile} onChange={e => set('mobile', e.target.value)} placeholder="+91 9XXXXXXXXX" />
             </Field>
-            <Field label="Email">
+            <Field label="Email" error={errors.email}>
               <input className="input" type="email" value={form.email} onChange={e => set('email', e.target.value)} />
             </Field>
             <Field label="IT Portal Password">

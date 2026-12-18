@@ -1,21 +1,30 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Plus, Search } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Plus, Search, ArrowRightLeft, Loader2 } from 'lucide-react';
 import { usePaginated, useApi } from '../../hooks/useApi.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { api } from '../../api/client.js';
 import DataTable from '../../components/DataTable.jsx';
-import Badge from '../../components/Badge.jsx';
 import DocActions from '../../components/DocActions.jsx';
+import InlineStatusSelect from '../../components/InlineStatusSelect.jsx';
 
 const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 const STATUSES = ['', 'draft', 'sent', 'accepted', 'rejected', 'converted'];
+const EDITABLE_STATUS_OPTIONS = [
+  { value: 'draft',    label: 'Draft' },
+  { value: 'sent',     label: 'Sent' },
+  { value: 'accepted', label: 'Accepted' },
+  { value: 'rejected', label: 'Rejected' },
+];
 
 export default function SuperQuotations({ scope = 'franchise' }) {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const isMyView = scope === 'my';
   const [franchiseId, setFranchiseId] = useState('');
   const [status, setStatus]           = useState('');
   const [search, setSearch]           = useState('');
+  const [convertingId, setConvertingId] = useState(null);
 
   const { data: franchises } = useApi('/franchises/all');
 
@@ -28,7 +37,24 @@ export default function SuperQuotations({ scope = 'franchise' }) {
     ...(search      ? { search }              : {}),
   };
 
-  const { data, meta, loading, page, setPage } = usePaginated('/quotations', queryParams, { enabled: !!user });
+  const { data, meta, loading, page, setPage, refetch } = usePaginated('/quotations', queryParams, { enabled: !!user });
+
+  const handleConvert = async (id) => {
+    setConvertingId(id);
+    try {
+      const res = await api.post(`/quotations/${id}/convert`, {});
+      navigate(`/super/invoices/${res.data.invoice_id}/edit`);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setConvertingId(null);
+    }
+  };
+
+  const handleStatusChange = async (id, next) => {
+    await api.put(`/quotations/${id}`, { status: next });
+    refetch();
+  };
 
   const columns = [
     {
@@ -44,13 +70,28 @@ export default function SuperQuotations({ scope = 'franchise' }) {
       render: (v, row) => (
         <div>
           <div className="font-medium text-sm">{v}</div>
-          <div className="text-xs text-slate-400 font-mono">{row.client_ref_no}</div>
+          {row.is_draft_client ? (
+            <span className="mt-0.5 inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600">
+              Not yet in Client Master
+            </span>
+          ) : (
+            <div className="text-xs text-slate-400 font-mono">{row.client_ref_no}</div>
+          )}
         </div>
       ),
     },
-    { key: 'service_type', label: 'Service', render: v => v || '—' },
     { key: 'total_amount', label: 'Amount',  render: v => <span className="font-semibold">{fmt(v)}</span> },
-    { key: 'status',       label: 'Status',  render: v => <Badge value={v} /> },
+    {
+      key: 'status', label: 'Status',
+      render: (v, row) => (
+        <InlineStatusSelect
+          value={v}
+          options={EDITABLE_STATUS_OPTIONS}
+          disabled={!isMyView || v === 'converted'}
+          onSave={next => handleStatusChange(row.id, next)}
+        />
+      ),
+    },
     { key: 'valid_until',  label: 'Valid Until', render: v => v ? new Date(v).toLocaleDateString('en-IN') : '—' },
     { key: 'created_at',   label: 'Created', render: v => new Date(v).toLocaleDateString('en-IN') },
     {
@@ -61,6 +102,14 @@ export default function SuperQuotations({ scope = 'franchise' }) {
             <>
               <div className="w-px h-4 bg-slate-200 mx-0.5" />
               <Link to={`/super/quotations/${id}/edit`} className="btn-ghost text-xs py-1 px-2">Edit</Link>
+              <button
+                onClick={() => handleConvert(id)}
+                disabled={convertingId === id}
+                title="Convert to Invoice"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-primary hover:bg-primary-50 disabled:opacity-40 transition-colors"
+              >
+                {convertingId === id ? <Loader2 size={14} className="animate-spin" /> : <ArrowRightLeft size={14} />}
+              </button>
             </>
           )}
         </DocActions>

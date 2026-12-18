@@ -20,8 +20,11 @@ require_once __DIR__ . '/core/Response.php';
 require_once __DIR__ . '/core/Router.php';
 require_once __DIR__ . '/core/Middleware.php';
 require_once __DIR__ . '/utils/CodeGenerator.php';
+require_once __DIR__ . '/utils/Validator.php';
 require_once __DIR__ . '/utils/BillingCalculator.php';
 require_once __DIR__ . '/utils/PdfGenerator.php';
+require_once __DIR__ . '/utils/ReportBuilder.php';
+require_once __DIR__ . '/utils/ReportExporter.php';
 require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/DistrictController.php';
 require_once __DIR__ . '/controllers/FranchiseController.php';
@@ -76,6 +79,9 @@ $router->add('POST', '/clients',                         [ClientController::clas
 $router->add('GET',  '/clients/{id}',                    [ClientController::class, 'show']);
 $router->add('PUT',  '/clients/{id}',                    [ClientController::class, 'update']);
 $router->add('GET',  '/clients/{id}/history',            [ClientController::class, 'history']);
+$router->add('GET',  '/clients/{id}/gstins',             [ClientController::class, 'gstins']);
+$router->add('POST', '/clients/{id}/gstins',             [ClientController::class, 'addGstin']);
+$router->add('DELETE','/clients/{id}/gstins/{gstinId}',  [ClientController::class, 'deleteGstin']);
 
 // Quotations
 $router->add('GET',  '/quotations',                      [QuotationController::class, 'index']);
@@ -91,7 +97,15 @@ $router->add('POST', '/invoices',                        [InvoiceController::cla
 $router->add('GET',  '/invoices/{id}',                   [InvoiceController::class, 'show']);
 $router->add('PUT',  '/invoices/{id}',                   [InvoiceController::class, 'update']);
 $router->add('POST', '/invoices/{id}/pay',               [InvoiceController::class, 'recordPayment']);
+$router->add('GET',  '/invoices/{id}/payments',          [InvoiceController::class, 'payments']);
+$router->add('DELETE','/invoices/{id}/payments/{payId}', [InvoiceController::class, 'deletePayment']);
 $router->add('GET',  '/invoices/{id}/pdf',               [InvoiceController::class, 'pdf']);
+
+// Reports module (downloadable summaries)
+// Registered before /reports/summary so the static analytics routes still match.
+$router->add('GET',  '/reports/catalog',                 [ReportController::class, 'catalog']);
+$router->add('GET',  '/reports/run/{type}',              [ReportController::class, 'run']);
+$router->add('GET',  '/reports/export/{type}/{format}',  [ReportController::class, 'export']);
 
 // Reports & Analytics
 $router->add('GET',  '/reports/summary',                 [ReportController::class, 'summary']);

@@ -4,12 +4,18 @@ import { Plus, RotateCcw, Search } from 'lucide-react';
 import { usePaginated } from '../../hooks/useApi.js';
 import { api } from '../../api/client.js';
 import DataTable from '../../components/DataTable.jsx';
-import Badge from '../../components/Badge.jsx';
 import DocActions from '../../components/DocActions.jsx';
+import InlineStatusSelect from '../../components/InlineStatusSelect.jsx';
 
 const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
 
 const STATUS_OPTIONS = ['','draft','sent','accepted','rejected','converted'];
+const EDITABLE_STATUS_OPTIONS = [
+  { value: 'draft',    label: 'Draft' },
+  { value: 'sent',     label: 'Sent' },
+  { value: 'accepted', label: 'Accepted' },
+  { value: 'rejected', label: 'Rejected' },
+];
 
 export default function Quotations() {
   const [status, setStatus] = useState('');
@@ -30,6 +36,11 @@ export default function Quotations() {
     finally { setConverting(null); }
   };
 
+  const handleStatusChange = async (id, next) => {
+    await api.put(`/quotations/${id}`, { status: next });
+    refetch();
+  };
+
   const columns = [
     {
       key: 'quotation_no', label: 'Quotation No',
@@ -40,13 +51,28 @@ export default function Quotations() {
       render: (v, row) => (
         <div>
           <div className="font-medium">{v}</div>
-          <div className="text-xs text-slate-400 font-mono">{row.client_ref_no}</div>
+          {row.is_draft_client ? (
+            <span className="mt-0.5 inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600">
+              Not yet in Client Master
+            </span>
+          ) : (
+            <div className="text-xs text-slate-400 font-mono">{row.client_ref_no}</div>
+          )}
         </div>
       )
     },
-    { key: 'service_type', label: 'Service', render: v => v || '—' },
     { key: 'total_amount', label: 'Amount', render: v => <span className="font-semibold">{fmt(v)}</span> },
-    { key: 'status', label: 'Status', render: v => <Badge value={v} /> },
+    {
+      key: 'status', label: 'Status',
+      render: (v, row) => (
+        <InlineStatusSelect
+          value={v}
+          options={EDITABLE_STATUS_OPTIONS}
+          disabled={v === 'converted'}
+          onSave={next => handleStatusChange(row.id, next)}
+        />
+      ),
+    },
     { key: 'valid_until', label: 'Valid Until', render: v => v ? new Date(v).toLocaleDateString('en-IN') : '—' },
     {
       key: 'id', label: 'Actions',

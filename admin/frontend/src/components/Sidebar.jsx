@@ -38,7 +38,15 @@ const superAdminNav = [
       { to: '/super/invoices/franchise', label: 'Franchise Invoices' },
     ],
   },
-  { to: '/super/reports',   icon: BarChart3, label: 'Reports' },
+  {
+    base: '/super/reports',
+    icon: BarChart3,
+    label: 'Reports',
+    children: [
+      { to: '/super/reports',           label: 'Analytics', end: true },
+      { to: '/super/reports/downloads', label: 'Download Reports' },
+    ],
+  },
   { to: '/super/users',     icon: Users,     label: 'User Management' },
   { to: '/super/settings',  icon: Settings,  label: 'Settings' },
 ];
@@ -48,6 +56,7 @@ const franchiseNav = [
   { to: '/clients', icon: Users, label: 'Clients' },
   { to: '/quotations', icon: FileText, label: 'Quotations' },
   { to: '/invoices', icon: Receipt, label: 'Invoices' },
+  { to: '/reports', icon: BarChart3, label: 'Reports' },
   { to: '/profile', icon: Settings, label: 'Settings' },
 ];
 
@@ -111,6 +120,7 @@ function NavGroup({ item }) {
             <NavLink
               key={child.to}
               to={child.to}
+              end={child.end}
               className={({ isActive }) =>
                 `block rounded-lg px-3 py-2 text-sm font-medium transition-colors
                 ${isActive

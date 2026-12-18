@@ -97,6 +97,29 @@ export async function printPdf(path) {
   }
 }
 
+/**
+ * Downloads any authenticated endpoint as a file, taking the filename from the
+ * server's Content-Disposition header when it supplies one.
+ */
+export async function downloadFile(path, fallbackName) {
+  const res  = await fetchDoc(path);
+  const blob = await res.blob();
+
+  let filename = fallbackName;
+  const disposition = res.headers.get('content-disposition') || '';
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  if (match) filename = match[1];
+
+  const url = URL.createObjectURL(blob);
+  const a   = document.createElement('a');
+  a.href     = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /** Download as a file */
 export async function downloadPdf(path, filename) {
   const res  = await fetchDoc(path);
