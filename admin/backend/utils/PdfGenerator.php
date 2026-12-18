@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 class PdfGenerator
 {
 
@@ -218,7 +218,7 @@ class PdfGenerator
       'address' => self::firstValue($fr, ['address']),
       'gstin' => self::firstValue($fr, ['gstin', 'gst_no', 'gst_number', 'gst']),
       'email' => self::firstValue($fr, ['email_preferred', 'email']),
-      'mobile' => self::firstValue($fr, ['mobile_for_pay', 'mobile', 'phone', 'contact_no']),
+      'mobile' => self::firstValue($fr, ['mobile_for_pay']),
       'franchise_code' => self::firstValue($fr, ['franchise_code', 'alpha_code']),
       'initials' => $alphaCode ?: self::initials($name),
       'color' => self::brandColor($fr),
@@ -479,9 +479,9 @@ class PdfGenerator
     return nl2br(htmlspecialchars($terms));
   }
 
-  // ═══════════════════════════════════════════════════════════════════════
-  //  HTML — Browser view & Print
-  // ═══════════════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  //  HTML â€” Browser view & Print
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
   private static function css(): string
   {
@@ -533,7 +533,7 @@ class PdfGenerator
         . ($item['description'] ? '<div style="font-size:9.5px; color:#555; margin-top:2px;">' . nl2br(htmlspecialchars($item['description'])) . '</div>' : '')
         . (($item['quantity'] > 1 || (float) $item['rate'] != $amount) ? '<div style="font-size:9px; color:#666; margin-top:2px;">Rate: Rs. ' . number_format((float) $item['rate'], 2) . ' | Qty: ' . (floor((float) $item['quantity']) == (float) $item['quantity'] ? (int) $item['quantity'] : number_format((float) $item['quantity'], 2)) . '</div>' : '')
         . '</td>'
-        // F.Y. / Period — a per-item value wins, else the document's financial year
+        // F.Y. / Period â€” a per-item value wins, else the document's financial year
         . '<td style="border-right:1px solid #000; padding:8px 10px; text-align:center; vertical-align:top;">'
         . self::e(trim((string) ($item['period'] ?? '')) ?: $financialYear) . '</td>'
         . '<td style="padding:8px 10px; text-align:right; vertical-align:top; font-weight:bold;">' . number_format($amount, 2) . '</td>'
@@ -582,7 +582,7 @@ class PdfGenerator
     $words = self::amountInWords((float) $inv['total_amount']);
     $rowsHtml .= '<tr>'
       . '<td style="border-right:1px solid #000; padding:8px 10px;"></td>'
-      . '<td style="border-right:1px solid #000; padding:8px 10px; font-style:italic;" colspan="2">(in words) Rupees ' . $words . ' only</td>'
+      . '<td style="border-right:1px solid #000; padding:8px 10px; font-style:italic;" colspan="2">(in words) ' . $words . ' only</td>'
       . '<td style="padding:8px 10px;"></td>'
       . '</tr>';
 
@@ -614,8 +614,7 @@ class PdfGenerator
 
 <hr style="border:none; border-top:1.5px solid #000; margin:6px 0 10px 0;">
 
-<div style="text-align:left; font-size:22px; font-weight:bold; color:#000; margin-bottom:12px;">Tax Invoice</div>
-
+<div style="text-align:left; font-size:22px; font-weight:bold; color:#000; margin-bottom:12px;">Invoice</div>
 <!-- Details Block -->
 <table style="width:100%; border-collapse:collapse; margin-bottom:15px; font-size:11.5px;">
   <tr>
@@ -720,7 +719,7 @@ class PdfGenerator
         . ($item['description'] ? '<div style="font-size:9.5px; color:#555; margin-top:2px;">' . nl2br(htmlspecialchars($item['description'])) . '</div>' : '')
         . (($item['quantity'] > 1 || (float) $item['rate'] != $amount) ? '<div style="font-size:9px; color:#666; margin-top:2px;">Rate: Rs. ' . number_format((float) $item['rate'], 2) . ' | Qty: ' . (floor((float) $item['quantity']) == (float) $item['quantity'] ? (int) $item['quantity'] : number_format((float) $item['quantity'], 2)) . '</div>' : '')
         . '</td>'
-        // F.Y. / Period — a per-item value wins, else the document's financial year
+        // F.Y. / Period â€” a per-item value wins, else the document's financial year
         . '<td style="border-right:1px solid #000; padding:8px 10px; text-align:center; vertical-align:top;">'
         . self::e(trim((string) ($item['period'] ?? '')) ?: $financialYear) . '</td>'
         . '<td style="padding:8px 10px; text-align:right; vertical-align:top; font-weight:bold;">' . number_format($amount, 2) . '</td>'
@@ -769,7 +768,7 @@ class PdfGenerator
     $words = self::amountInWords((float) $qt['total_amount']);
     $rowsHtml .= '<tr>'
       . '<td style="border-right:1px solid #000; padding:8px 10px;"></td>'
-      . '<td style="border-right:1px solid #000; padding:8px 10px; font-style:italic;" colspan="2">(in words) Rupees ' . $words . ' only</td>'
+     . '<td style="border-right:1px solid #000; padding:8px 10px; font-style:italic;" colspan="2">(in words) ' . $words . ' only</td>'
       . '<td style="padding:8px 10px;"></td>'
       . '</tr>';
 
@@ -801,8 +800,7 @@ class PdfGenerator
 
 <hr style="border:none; border-top:1.5px solid #000; margin:6px 0 10px 0;">
 
-<div style="text-align:left; font-size:22px; font-weight:bold; color:#000; margin-bottom:12px;">Quotation</div>
-
+<div style="text-align:center; font-size:22px; font-weight:bold; color:#000; margin-bottom:12px;">QUOTATION</div>
 <!-- Details Block -->
 <table style="width:100%; border-collapse:collapse; margin-bottom:15px; font-size:11.5px;">
   <tr>
@@ -890,9 +888,9 @@ class PdfGenerator
 </div></body></html>';
   }
 
-  // ═══════════════════════════════════════════════════════════════════════
-  //  TCPDF — PDF download
-  // ═══════════════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  //  TCPDF â€” PDF download
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
   private static function makeTcpdf(string $title): object
   {
@@ -969,7 +967,7 @@ class PdfGenerator
       . '<table width="100%"><tr><td height="5"></td></tr></table>'
       . '<hr height="1.5" style="border:none; background-color:#000000;"/>'
       . '<table width="100%"><tr><td height="5"></td></tr></table>'
-      . '<div style="text-align:left; font-size:18px; font-weight:bold;">Tax Invoice</div>'
+      . '<div style="text-align:center; font-size:18px; font-weight:bold;">Invoice</div>'
       . '<table width="100%"><tr><td height="10"></td></tr></table>'
       . '<table width="100%" cellspacing="0" cellpadding="2" style="font-size:9.5px; line-height:1.4;">'
       . '  <tr>'
@@ -1054,7 +1052,7 @@ class PdfGenerator
     $words = self::amountInWords((float) $inv['total_amount']);
     $rowsHtml .= '<tr>'
       . '<td width="8%" border="1" align="center" style="border-top:none;border-bottom:1px solid #000000;border-left:1px solid #000000;border-right:1px solid #000000;"></td>'
-      . '<td width="72%" border="1" align="left" colspan="2" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;font-style:italic;">(in words) Rupees ' . $words . ' only</td>'
+      . '<td width="72%" border="1" align="left" colspan="2" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;font-style:italic;">(in words) ' . $words . ' only</td>'
       . '<td width="20%" border="1" style="border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;"></td>'
       . '</tr>';
 
@@ -1101,13 +1099,23 @@ class PdfGenerator
       . '</tr>'
       . '</table>';
 
-    $footerHtml = '<style>' . self::tcpdfCss() . '</style>'
-      . '<hr height="0.8" style="border:none; background-color:#000000;"/>'
-      . '<table width="100%" cellspacing="0" cellpadding="1" style="text-align:center; font-size:9px; line-height:1.3;">'
-      . '<tr><td>Franchise Partner:</td></tr>'
-      . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">' . self::e(self::partnerName()) . '</td></tr>'
-      . '<tr><td style="font-style:italic; font-size:8.5px;">' . self::e(self::partnerTagline()) . '</td></tr>'
-      . '</table>';
+
+$isEnnKha = strcasecmp(
+    trim((string) ($profile['name'] ?? '')),
+    'EnnKha No.1 Audit Firm'
+) === 0;
+
+$footerHtml = '<style>' . self::tcpdfCss() . '</style>';
+
+if (!$isEnnKha) {
+    $footerHtml .=
+        '<hr height="0.8" style="border:none; background-color:#000000;"/>'
+        . '<table width="100%" cellspacing="0" cellpadding="1" style="text-align:center; font-size:9px; line-height:1.3;">'
+        . '<tr><td>Franchise Partner:</td></tr>'
+        . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">EnnKha</td></tr>'
+        . '<tr><td style="font-style:italic; font-size:8.5px;">Accounting to Audit - Professionally at your service</td></tr>'
+        . '</table>';
+}
 
     $pdf->writeHTML($headerHtml, true, false, true, false, '');
     $pdf->writeHTML($tableHtml, true, false, true, false, '');
@@ -1175,6 +1183,7 @@ class PdfGenerator
       . '</table>'
       . '<table width="100%"><tr><td height="8"></td></tr></table>';
 
+
     // Item rows
     $rowsHtml = '';
     foreach ($items as $idx => $item) {
@@ -1233,7 +1242,7 @@ class PdfGenerator
     $words = self::amountInWords((float) $qt['total_amount']);
     $rowsHtml .= '<tr>'
       . '<td width="8%" border="1" align="center" style="border-top:none;border-bottom:1px solid #000000;border-left:1px solid #000000;border-right:1px solid #000000;"></td>'
-      . '<td width="72%" border="1" align="left" colspan="2" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;font-style:italic;">(in words) Rupees ' . $words . ' only</td>'
+      . '<td width="72%" border="1" align="left" colspan="2" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;font-style:italic;">(in words) ' . $words . ' only</td>'
       . '<td width="20%" border="1" style="border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;"></td>'
       . '</tr>';
 
@@ -1280,15 +1289,24 @@ class PdfGenerator
       . '</tr>'
       . '</table>';
 
-    $footerHtml = '<style>' . self::tcpdfCss() . '</style>'
-      . '<hr height="0.8" style="border:none; background-color:#000000;"/>'
-      . '<table width="100%" cellspacing="0" cellpadding="1" style="text-align:center; font-size:9px; line-height:1.3;">'
-      . '<tr><td>Franchise Partner:</td></tr>'
-      . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">' . self::e(self::partnerName()) . '</td></tr>'
-      . '<tr><td style="font-style:italic; font-size:8.5px;">' . self::e(self::partnerTagline()) . '</td></tr>'
-      . '</table>';
 
-    $pdf->writeHTML($headerHtml, true, false, true, false, '');
+$isEnnKha = strcasecmp(
+    trim((string) ($profile['name'] ?? '')),
+    'EnnKha No.1 Audit Firm'
+) === 0;
+
+$footerHtml = '<style>' . self::tcpdfCss() . '</style>';
+
+if (!$isEnnKha) {
+    $footerHtml .=
+        '<hr height="0.8" style="border:none; background-color:#000000;"/>'
+        . '<table width="100%" cellspacing="0" cellpadding="1" style="text-align:center; font-size:9px; line-height:1.3;">'
+        . '<tr><td>Franchise Partner:</td></tr>'
+        . '<tr><td style="font-size:11.5px; font-weight:bold; text-transform:uppercase;">EnnKha</td></tr>'
+        . '<tr><td style="font-style:italic; font-size:8.5px;">Accounting to Audit - Professionally at your service</td></tr>'
+        . '</table>';
+}
+
     $pdf->writeHTML($tableHtml, true, false, true, false, '');
     self::writeTcpdfBottom($pdf, $bottomHtml, $footerHtml, 258);
 

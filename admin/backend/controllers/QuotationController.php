@@ -405,6 +405,29 @@ class QuotationController {
         Response::success(['invoice_id' => $invId, 'invoice_no' => $invNo], 'Converted to invoice', 201);
     }
 
+
+public static function cancel(string $id): void {
+    $user = Middleware::requireAuth();
+    $qt = self::findById((int)$id);
+
+    if (!$qt) {
+        Response::error('Quotation not found', 404);
+    }
+
+    Middleware::assertOwnership($user, (int)$qt['franchise_id']);
+    self::assertCanMutate($user, $qt);
+
+    if (in_array($qt['status'], ['converted', 'rejected', 'cancelled'])) {
+        Response::error('This quotation cannot be cancelled', 422);
+    }
+
+    $db = Database::getInstance();
+    $db->prepare("UPDATE quotations SET status = 'cancelled' WHERE id = ?")
+       ->execute([$id]);
+
+    Response::success(self::findById((int)$id), 'Quotation cancelled successfully');
+}
+
     public static function pdf(string $id): void {
         $user = Middleware::requireAuth();
         $qt   = self::findById((int)$id);
