@@ -9,7 +9,7 @@ define('JWT_EXPIRY', 28800); // 8 hours
 // Optional runtime overrides for persistent hosting storage:
 // - ENNKHA_UPLOAD_PATH: absolute physical path for uploaded files
 // - ENNKHA_UPLOAD_URL_PREFIX: public URL prefix mapped to that folder
-$_defaultUploadPath = dirname(__DIR__, 2) . '/uploads/';
+$_defaultUploadPath = dirname(__DIR__, 2) . '/files/';
 $_configuredUploadPath = trim((string) (getenv('ENNKHA_UPLOAD_PATH') ?: ($_SERVER['ENNKHA_UPLOAD_PATH'] ?? '')));
 $_uploadPath = $_configuredUploadPath !== '' ? $_configuredUploadPath : $_defaultUploadPath;
 $_uploadPath = rtrim(str_replace('\\', '/', $_uploadPath), '/') . '/';
