@@ -20,10 +20,12 @@ export async function apiFetch(path, options = {}) {
     throw new Error('Cannot connect to server. Make sure XAMPP is running.');
   }
 
-  const data = await res.json().catch(() => ({}));
+const raw = await res.text();
+const cleanRaw = raw.replace(/^\uFEFF+/, '').trim();
+const data = cleanRaw ? JSON.parse(cleanRaw) : {};
 
-  // 401 with an existing token = session expired → redirect to login
-  // 401 without a token = wrong credentials during login → throw normally
+// 401 with an existing token = session expired → redirect to login
+// 401 without a token = wrong credentials during login → throw normally
   if (res.status === 401 && token) {
     localStorage.removeItem('ennkha_token');
     localStorage.removeItem('ennkha_user');

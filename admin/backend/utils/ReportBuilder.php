@@ -292,7 +292,7 @@ class ReportBuilder {
         if (!empty($filters['from']))         { $where[] = 'c.created_at >= ?';  $params[] = $filters['from'] . ' 00:00:00'; }
         if (!empty($filters['to']))           { $where[] = 'c.created_at <= ?';  $params[] = $filters['to'] . ' 23:59:59'; }
 
-        $sql = 'SELECT c.client_ref_no, c.name, c.type_of_org, c.date_of_incorporation,
+        $sql = 'SELECT c.client_ref_no, c.name, c.type_of_org, c.date_of_birth,
                        c.pan, c.tan, c.gst AS primary_gstin,
                        (SELECT COUNT(*) FROM client_gstins g WHERE g.client_id = c.id) AS gstin_count,
                        c.mobile, c.email, c.district, c.state,
@@ -320,7 +320,7 @@ class ReportBuilder {
                 ['key' => 'client_ref_no',         'label' => 'Client Ref No', 'type' => 'text'],
                 ['key' => 'name',                  'label' => 'Client Name',   'type' => 'text'],
                 ['key' => 'type_of_org',           'label' => 'Org Type',      'type' => 'text'],
-                ['key' => 'date_of_incorporation', 'label' => 'Date of Incorporation/Registration', 'type' => 'date'],
+               ['key' => 'date_of_birth', 'label' => 'Date of Birth', 'type' => 'date'],
                 ['key' => 'pan',                   'label' => 'PAN',           'type' => 'text'],
                 ['key' => 'primary_gstin',         'label' => 'GSTIN',         'type' => 'text'],
                 ['key' => 'gstin_count',           'label' => 'GST Count',     'type' => 'number'],

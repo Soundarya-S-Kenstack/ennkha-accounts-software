@@ -6,6 +6,7 @@ import { useApi } from '../../hooks/useApi.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { api } from '../../api/client.js';
 import DataTable from '../../components/DataTable.jsx';
+import Badge from '../../components/Badge.jsx';
 import DocActions from '../../components/DocActions.jsx';
 import InlineStatusSelect from '../../components/InlineStatusSelect.jsx';
 import PaymentModal from '../../components/PaymentModal.jsx';

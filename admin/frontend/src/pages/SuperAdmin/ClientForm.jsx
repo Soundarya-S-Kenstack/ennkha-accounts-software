@@ -34,7 +34,7 @@ export default function SuperAdminClientForm() {
   const districts = useDistrictCodes();
 
   const [form, setForm] = useState({
-    name: '', type_of_org: 'Individual', date_of_incorporation: '',
+    name: '', type_of_org: 'Individual', date_of_birth: '',
     pan: '', aadhaar: '', tan: '', gstins: [],
     address_line1: '', address_line2: '', address_line3: '',
     district: '', state: 'Tamil Nadu', country: 'India', pin_code: '',
@@ -54,7 +54,7 @@ export default function SuperAdminClientForm() {
         if (r?.data) setForm(prev => ({
           ...prev,
           ...r.data,
-          date_of_incorporation: r.data.date_of_incorporation || '',
+          date_of_birth: r.data.date_of_birth || '',
           gstins: normalizeGstins(r.data),
         }));
       })
@@ -116,9 +116,15 @@ export default function SuperAdminClientForm() {
                 {ORG_TYPES.map(t => <option key={t}>{t}</option>)}
               </select>
             </Field>
-            <Field label="Date of Incorporation/Registration" error={errors.date_of_incorporation}>
-              <input className="input" type="date" max={new Date().toISOString().split('T')[0]} value={form.date_of_incorporation} onChange={e => set('date_of_incorporation', e.target.value)} />
-            </Field>
+            <Field label="Date of Birth" error={errors.date_of_birth}>
+  <input
+    className="input"
+    type="date"
+    max={new Date().toISOString().split('T')[0]}
+    value={form.date_of_birth}
+    onChange={e => set('date_of_birth', e.target.value)}
+  />
+</Field>
           </div>
         </div>
 
@@ -158,7 +164,11 @@ export default function SuperAdminClientForm() {
             <Field label="District">
               <select className="input" value={form.district} onChange={e => set('district', e.target.value)}>
                 <option value="">Select District</option>
-                {districts.map(d => <option key={d.state_code} value={d.district}>{d.district}</option>)}
+               {districts.map((d, index) => (
+  <option key={`${d.state_code}-${d.district}-${index}`} value={d.district}>
+    {d.district}
+  </option>
+))}
                 {form.district && !districts.some(d => d.district === form.district) && <option value={form.district}>{form.district}</option>}
               </select>
             </Field>

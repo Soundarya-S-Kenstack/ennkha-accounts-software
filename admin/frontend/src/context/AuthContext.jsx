@@ -25,6 +25,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => {
     const res = await api.post('/auth/login', { email, password });
+    console.log('LOGIN RESPONSE:', res);
 
     if (!res?.data?.token) {
       throw new Error('Invalid response from server');
