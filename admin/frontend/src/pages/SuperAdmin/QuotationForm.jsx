@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save, Search } from 'lucide-react';
+import { ArrowLeft, Save } from 'lucide-react';
 import { api } from '../../api/client.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
@@ -9,6 +9,9 @@ import BillingServiceItems, {
   emptyServiceItem,
   normalizeServiceItems,
 } from '../../components/BillingServiceItems.jsx';
+import QuotationClientPicker, { emptyDraftClient } from '../../components/QuotationClientPicker.jsx';
+import { serializeGstins, normalizeGstins } from '../../components/GstinFields.jsx';
+import { validateClient, currentFinancialYear, financialYearOptions } from '../../utils/validators.js';
 
 const DEFAULT_TERMS = 'This quotation is valid until the selected validity date. Prices are subject to change after expiry. GST extra as applicable.';
 
@@ -25,14 +28,18 @@ export default function SuperQuotationForm() {
     discount_amount: '',
     status: 'draft',
     valid_until: '',
+    financial_year: currentFinancialYear(),
   });
 
+  const [clientMode, setClientMode]     = useState('existing');
+  const [draftClient, setDraftClient]   = useState(emptyDraftClient());
   const [clients, setClients]           = useState([]);
   const [services, setServices]         = useState([]);
   const [clientSearch, setClientSearch] = useState('');
   const [loading, setLoading]           = useState(isEdit);
   const [saving, setSaving]             = useState(false);
   const [error, setError]               = useState('');
+  const [errors, setErrors]             = useState({});
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
@@ -41,11 +48,12 @@ export default function SuperQuotationForm() {
   }, []);
 
   useEffect(() => {
-    if (!user?.franchise_id) return;
-    const q = clientSearch ? `&search=${clientSearch}` : '';
-    api.get(`/clients?limit=500&franchise_id=${user.franchise_id}${q}`)
-      .then(r => setClients(r.data ?? []));
-  }, [clientSearch, user?.franchise_id]);
+    if (!user) return;
+    const params = new URLSearchParams({ limit: '500' });
+    if (user.franchise_id) params.set('franchise_id', user.franchise_id);
+    if (clientSearch)      params.set('search', clientSearch);
+    api.get(`/clients?${params}`).then(r => setClients(r.data ?? []));
+  }, [clientSearch, user?.id, user?.franchise_id]);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -59,18 +67,45 @@ export default function SuperQuotationForm() {
         discount_amount:  d.discount_amount || '',
         status:           d.status || 'draft',
         valid_until:      d.valid_until || '',
+        financial_year:   d.financial_year || currentFinancialYear(),
       }));
+      // A quotation raised for an unsaved client keeps editing those details
+      if (!d.client_id && d.draft_client) {
+        setClientMode('new');
+        setDraftClient({ ...emptyDraftClient(), ...d.draft_client, gstins: normalizeGstins(d.draft_client) });
+      }
     }).finally(() => setLoading(false));
   }, [id, isEdit]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.client_id) { setError('Please select a client'); return; }
+
+    const isNew = clientMode === 'new';
+    if (!isNew && !form.client_id) { setError('Please select a client'); return; }
+
+    let clientErrors = {};
+    if (isNew) {
+      clientErrors = validateClient(draftClient);
+      setErrors(clientErrors);
+      if (Object.keys(clientErrors).length) {
+        setError('Please correct the highlighted client fields.');
+        return;
+      }
+    } else {
+      setErrors({});
+    }
 
     const payload = buildBillingPayload(form);
     if (!payload.service_items.some(item => item.service_name && item.rate > 0)) {
       setError('Please add at least one service with a rate');
       return;
+    }
+
+    if (isNew) {
+      payload.client_id = null;
+      payload.draft_client = { ...draftClient, gstins: serializeGstins(draftClient.gstins) };
+    } else {
+      payload.draft_client = null;
     }
 
     setSaving(true);
@@ -81,7 +116,7 @@ export default function SuperQuotationForm() {
       } else {
         await api.post('/quotations', payload);
       }
-      navigate('/super/quotations');
+      navigate('/super/quotations/my');
     } catch (err) {
       setError(err.message);
       setSaving(false);
@@ -89,8 +124,6 @@ export default function SuperQuotationForm() {
   };
 
   if (loading) return <LoadingSpinner text="Loading quotation..." />;
-
-  const selectedClient = clients.find(c => String(c.id) === String(form.client_id));
 
   return (
     <div className="max-w-5xl">
@@ -107,28 +140,18 @@ export default function SuperQuotationForm() {
       <form onSubmit={handleSubmit} className="space-y-5">
         {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
-        <div className="card space-y-3">
-          <h3 className="border-b border-outline pb-3 font-semibold text-secondary">Client</h3>
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              className="input pl-9 text-sm"
-              placeholder="Search clients…"
-              value={clientSearch}
-              onChange={e => setClientSearch(e.target.value)}
-            />
-          </div>
-          <select className="input" value={form.client_id} onChange={e => set('client_id', e.target.value)} required>
-            <option value="">Choose client</option>
-            {clients.map(c => <option key={c.id} value={c.id}>{c.name} ({c.client_ref_no})</option>)}
-          </select>
-          {selectedClient && (
-            <div className="rounded-lg bg-primary-50 p-3 text-sm">
-              <div className="font-semibold text-secondary">{selectedClient.name}</div>
-              <div className="font-mono text-xs text-slate-500">{selectedClient.client_ref_no} | {selectedClient.pan || 'No PAN'}</div>
-            </div>
-          )}
-        </div>
+        <QuotationClientPicker
+          mode={clientMode}
+          onModeChange={setClientMode}
+          clientId={form.client_id}
+          onClientIdChange={v => set('client_id', v)}
+          clients={clients}
+          clientSearch={clientSearch}
+          onClientSearchChange={setClientSearch}
+          draft={draftClient}
+          onDraftChange={setDraftClient}
+          errors={errors}
+        />
 
         <BillingServiceItems
           items={form.service_items}
@@ -140,7 +163,14 @@ export default function SuperQuotationForm() {
 
         <div className="card space-y-4">
           <h3 className="border-b border-outline pb-3 font-semibold text-secondary">Quotation Details</h3>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="label">Financial Year</label>
+              <select className="input" value={form.financial_year} onChange={e => set('financial_year', e.target.value)}>
+                {financialYearOptions().map(fy => <option key={fy} value={fy}>{fy}</option>)}
+              </select>
+              <p className="mt-1 text-xs text-slate-400">Shown on the quotation PDF</p>
+            </div>
             <div>
               <label className="label">Valid Until</label>
               <input className="input" type="date" value={form.valid_until} onChange={e => set('valid_until', e.target.value)} min={new Date().toISOString().split('T')[0]} />
@@ -153,6 +183,9 @@ export default function SuperQuotationForm() {
                 <option value="accepted">Accepted</option>
                 <option value="rejected">Rejected</option>
               </select>
+              {clientMode === 'new' && form.status === 'accepted' && (
+                <p className="mt-1 text-xs text-amber-600">Accepting will save this client to Client Master.</p>
+              )}
             </div>
           </div>
           <div>

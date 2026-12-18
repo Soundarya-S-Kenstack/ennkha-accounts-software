@@ -209,8 +209,8 @@ export default function BillingServiceItems({
                     <input
                       className="input text-right"
                       type="number"
-                      min="0"
-                      step="0.01"
+                      min="1"
+                      step="1"
                       value={item.quantity}
                       onChange={e => updateItem(index, { quantity: e.target.value })}
                       required

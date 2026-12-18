@@ -65,11 +65,11 @@ CREATE TABLE clients (
   first_letter   CHAR(1)          NULL,
   type_of_org    ENUM('Individual','HUF','Firm','BOI','AOP','Trust','Society','LLP','Company') NULL,
   name           VARCHAR(150) NOT NULL,
-  date_of_birth  DATE             NULL,
-  pan            VARCHAR(10)      NULL,
+  date_of_incorporation DATE      NULL COMMENT 'Date of Incorporation / Registration',
+  pan            VARCHAR(10)      NULL COMMENT 'Format AAAAA9999A',
   aadhaar        VARCHAR(12)      NULL,
-  tan            VARCHAR(10)      NULL,
-  gst            VARCHAR(15)      NULL,
+  tan            VARCHAR(10)      NULL COMMENT 'Format AAAA99999A',
+  gst            VARCHAR(15)      NULL COMMENT 'Primary GSTIN; full list in client_gstins',
   address_line1  VARCHAR(150)     NULL,
   address_line2  VARCHAR(150)     NULL,
   address_line3  VARCHAR(150)     NULL,
@@ -84,6 +84,24 @@ CREATE TABLE clients (
   created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   FOREIGN KEY (franchise_id) REFERENCES franchises(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 3b. CLIENT GSTINS  (a company may hold one GSTIN per state)
+--     clients.gst mirrors the primary GSTIN for legacy reads.
+-- ------------------------------------------------------------
+CREATE TABLE client_gstins (
+  id          INT         NOT NULL AUTO_INCREMENT,
+  client_id   INT         NOT NULL,
+  gstin       VARCHAR(15) NOT NULL,
+  state_code  VARCHAR(2)      NULL COMMENT 'First 2 chars of GSTIN',
+  trade_name  VARCHAR(150)    NULL COMMENT 'Optional label e.g. branch name',
+  is_primary  TINYINT(1)  NOT NULL DEFAULT 0,
+  created_at  TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uniq_client_gstin (client_id, gstin),
+  INDEX idx_gstin (gstin),
+  FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
@@ -104,8 +122,10 @@ CREATE TABLE services_catalog (
 CREATE TABLE quotations (
   id             INT           NOT NULL AUTO_INCREMENT,
   franchise_id   INT           NOT NULL,
-  client_id      INT           NOT NULL,
+  client_id      INT               NULL COMMENT 'NULL while the client is still a draft',
+  draft_client   JSON              NULL COMMENT 'Unsaved client - promoted to clients on acceptance',
   quotation_no   VARCHAR(30)   NOT NULL UNIQUE COMMENT 'e.g. QT-RKA-2026-0042',
+  financial_year VARCHAR(9)        NULL COMMENT 'e.g. 2025-26',
   service_type   VARCHAR(100)      NULL,
   description    TEXT              NULL,
   terms_conditions TEXT             NULL,
@@ -134,6 +154,7 @@ CREATE TABLE invoices (
   client_id      INT           NOT NULL,
   quotation_id   INT               NULL,
   invoice_no     VARCHAR(30)   NOT NULL UNIQUE COMMENT 'e.g. INV-RKA-2026-0087',
+  financial_year VARCHAR(9)        NULL COMMENT 'e.g. 2025-26',
   service_type   VARCHAR(100)      NULL,
   description    TEXT              NULL,
   terms_conditions TEXT             NULL,
@@ -143,6 +164,7 @@ CREATE TABLE invoices (
   tax_amount     DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   discount_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   total_amount   DECIMAL(10,2)     NULL,
+  amount_received DECIMAL(10,2) NOT NULL DEFAULT 0.00 COMMENT 'Sum of invoice_payments',
   payment_status ENUM('unpaid','partial','paid') NOT NULL DEFAULT 'unpaid',
   payment_method VARCHAR(50)       NULL,
   paid_at        TIMESTAMP         NULL,
@@ -154,6 +176,30 @@ CREATE TABLE invoices (
   FOREIGN KEY (client_id)    REFERENCES clients(id)          ON DELETE RESTRICT,
   FOREIGN KEY (quotation_id) REFERENCES quotations(id)       ON DELETE SET NULL,
   FOREIGN KEY (created_by)   REFERENCES franchise_users(id)  ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 6b. INVOICE PAYMENTS  (payment / receipt history)
+--     invoices.amount_received is the running sum of these rows.
+-- ------------------------------------------------------------
+CREATE TABLE invoice_payments (
+  id             INT           NOT NULL AUTO_INCREMENT,
+  invoice_id     INT           NOT NULL,
+  franchise_id   INT           NOT NULL,
+  amount         DECIMAL(10,2) NOT NULL,
+  payment_method VARCHAR(50)       NULL,
+  reference_no   VARCHAR(60)       NULL COMMENT 'UTR / cheque / txn reference',
+  paid_on        DATE          NOT NULL,
+  note           VARCHAR(255)      NULL,
+  created_by     INT               NULL,
+  created_at     TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  INDEX idx_invoice   (invoice_id),
+  INDEX idx_franchise (franchise_id),
+  INDEX idx_paid_on   (paid_on),
+  FOREIGN KEY (invoice_id)   REFERENCES invoices(id)        ON DELETE CASCADE,
+  FOREIGN KEY (franchise_id) REFERENCES franchises(id)      ON DELETE RESTRICT,
+  FOREIGN KEY (created_by)   REFERENCES franchise_users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------

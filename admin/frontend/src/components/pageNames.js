@@ -5,6 +5,7 @@ export const pageNames = {
   '/super/quotations/franchise': 'Franchise Quotations',
   '/super/invoices/my': 'My Invoices',
   '/super/invoices/franchise': 'Franchise Invoices',
+  '/super/reports/downloads': 'Download Reports',
   '/super/reports': 'Reports & Analytics',
   '/super/users': 'User Management',
   '/super/settings': 'Settings',
@@ -15,6 +16,7 @@ export const pageNames = {
   '/quotations': 'Quotations',
   '/invoices/new': 'New Invoice',
   '/invoices': 'Invoices & Billing',
+  '/reports': 'Reports',
   '/profile': 'Profile & Settings',
 };
 

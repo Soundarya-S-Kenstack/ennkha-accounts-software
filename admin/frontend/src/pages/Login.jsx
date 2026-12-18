@@ -47,8 +47,8 @@ export default function Login() {
         <section className="hidden min-h-screen flex-col overflow-hidden bg-secondary px-10 py-9 text-white lg:flex xl:px-14">
           <div className="absolute inset-y-0 left-0 w-2/3 bg-[linear-gradient(145deg,rgba(0,82,255,0.42),transparent_58%)]" />
           <div className="relative flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-primary shadow-premium">
-              <span className="text-lg font-black">EK</span>
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-premium overflow-hidden">
+              <img src={logo} alt="EnnKha logo" className="h-full w-full object-contain" />
             </div>
             <div>
               <h1 className="text-xl font-bold">EnnKha Admin</h1>
@@ -76,8 +76,8 @@ export default function Login() {
           <div className="w-full max-w-[460px]">
             <div className="mb-8 flex items-center justify-between lg:hidden">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-white shadow-medium">
-                  <span className="font-black">EK</span>
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-100 bg-white shadow-medium overflow-hidden">
+                  <img src={logo} alt="EnnKha logo" className="h-full w-full object-contain" />
                 </div>
                 <div>
                   <h1 className="text-lg font-bold text-secondary">EnnKha Admin</h1>

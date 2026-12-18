@@ -12,6 +12,10 @@ export default defineConfig({
         target: 'http://localhost/ennkhaadmin/admin',
         changeOrigin: true,
       },
+      '/files': {
+        target: 'http://localhost/ennkhaadmin/admin',
+        changeOrigin: true,
+      },
       '/uploads': {
         target: 'http://localhost/ennkhaadmin/admin',
         changeOrigin: true,

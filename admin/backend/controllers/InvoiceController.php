@@ -6,6 +6,7 @@ class InvoiceController {
         $franchId = Middleware::scopedFranchiseId($user);
         $status   = Request::query('payment_status', '');
         $clientId = (int) Request::query('client_id', 0);
+        $createdBy = (int) Request::query('created_by', 0);
         $search   = trim(Request::query('search', ''));
         $page     = max(1, (int) Request::query('page', 1));
         $limit    = min(100, max(10, (int) Request::query('limit', 20)));
@@ -16,6 +17,10 @@ class InvoiceController {
         if ($franchId) {
             $where[]  = 'i.franchise_id = ?';
             $params[] = $franchId;
+        }
+        if ($createdBy) {
+            $where[]  = 'i.created_by = ?';
+            $params[] = $createdBy;
         }
         if ($status) {
             $where[]  = 'i.payment_status = ?';
@@ -30,6 +35,10 @@ class InvoiceController {
             $s = "%$search%";
             $params   = [...$params, $s, $s, $s, $s];
         }
+        if ($fy = trim((string) Request::query('financial_year', ''))) {
+            $where[]  = 'i.financial_year = ?';
+            $params[] = $fy;
+        }
         $ws = implode(' AND ', $where);
 
         $countStmt = $db->prepare("SELECT COUNT(*) FROM invoices i JOIN clients c ON c.id = i.client_id WHERE $ws");
@@ -37,6 +46,7 @@ class InvoiceController {
         $total = (int)$countStmt->fetchColumn();
 
         $stmt = $db->prepare("SELECT i.*, c.name AS client_name, c.client_ref_no, f.co_name AS franchise_name,
+            ROUND(i.total_amount - i.amount_received, 2) AS outstanding_amount,
             CASE WHEN i.due_date < CURDATE() AND i.payment_status != 'paid' THEN 1 ELSE 0 END AS is_overdue
             FROM invoices i
             JOIN clients c ON c.id = i.client_id
@@ -71,15 +81,21 @@ class InvoiceController {
         $seq   = CodeGenerator::nextInvoiceSeq($franchId);
         $invNo = CodeGenerator::invoiceNo($fr['alpha_code'], $seq);
 
+        $financialYear = trim((string)($data['financial_year'] ?? '')) ?: Validator::currentFinancialYear();
+        if (!Validator::isFinancialYear($financialYear)) {
+            Response::error('Validation failed', 422, ['financial_year' => 'Financial year must look like 2025-26']);
+        }
+
         $stmt = $db->prepare('INSERT INTO invoices
-            (franchise_id, client_id, quotation_id, invoice_no, service_type, description, terms_conditions,
+            (franchise_id, client_id, quotation_id, invoice_no, financial_year, service_type, description, terms_conditions,
              service_items, amount, tax_percent, tax_amount, discount_amount, total_amount, payment_status, payment_method, due_date, created_by)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
         $stmt->execute([
             $franchId,
             (int)$data['client_id'],
             !empty($data['quotation_id']) ? (int)$data['quotation_id'] : null,
             $invNo,
+            $financialYear,
             BillingCalculator::serviceType($items),
             BillingCalculator::description($items),
             $data['terms_conditions'] ?? null,
@@ -104,6 +120,7 @@ class InvoiceController {
         $inv  = self::findById((int)$id);
         if (!$inv) Response::error('Invoice not found', 404);
         Middleware::assertOwnership($user, (int)$inv['franchise_id']);
+        $inv['payments'] = self::fetchPayments(Database::getInstance(), (int)$id);
         Response::success($inv);
     }
 
@@ -114,12 +131,23 @@ class InvoiceController {
         Middleware::assertOwnership($user, (int)$inv['franchise_id']);
         self::assertCanMutate($user, $inv);
 
+        // A created invoice is a finalized financial document: its figures are
+        // immutable. Only non-financial follow-up fields stay editable, and any
+        // invoice with money against it is locked entirely.
         if ($inv['payment_status'] === 'paid') Response::error('Cannot edit a paid invoice', 422);
+        if ((float)($inv['amount_received'] ?? 0) > 0) {
+            Response::error('Cannot edit an invoice that has recorded payments', 422);
+        }
 
         $data   = Request::body();
         $db     = Database::getInstance();
         $sets   = [];
         $params = [];
+
+        if (array_key_exists('service_items', $data) || array_key_exists('amount', $data)
+            || array_key_exists('tax_percent', $data) || array_key_exists('discount_amount', $data)) {
+            Response::error('Invoice amounts cannot be changed after the invoice is created', 422);
+        }
 
         $editable = ['terms_conditions','due_date','payment_method'];
         foreach ($editable as $f) {
@@ -128,26 +156,17 @@ class InvoiceController {
                 $params[] = $data[$f];
             }
         }
-        if (array_key_exists('service_items', $data) || array_key_exists('amount', $data) || array_key_exists('tax_percent', $data) || array_key_exists('discount_amount', $data)) {
-            $items = BillingCalculator::sanitizeItems($data, $inv);
-            if (empty($items)) Response::error('At least one service item is required', 422);
-            $totals = BillingCalculator::totals($items, $data['discount_amount'] ?? ($inv['discount_amount'] ?? 0));
-
-            $sets[] = 'service_type = ?';    $params[] = BillingCalculator::serviceType($items);
-            $sets[] = 'description = ?';     $params[] = BillingCalculator::description($items);
-            $sets[] = 'service_items = ?';   $params[] = BillingCalculator::encodeItems($items);
-            $sets[] = 'amount = ?';          $params[] = $totals['amount'];
-            $sets[] = 'tax_percent = ?';     $params[] = $totals['tax_percent'];
-            $sets[] = 'tax_amount = ?';      $params[] = $totals['tax_amount'];
-            $sets[] = 'discount_amount = ?'; $params[] = $totals['discount_amount'];
-            $sets[] = 'total_amount = ?';    $params[] = $totals['total_amount'];
-        }
         if (empty($sets)) Response::error('No fields to update', 422);
         $params[] = (int)$id;
         $db->prepare('UPDATE invoices SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($params);
         Response::success(self::findById((int)$id), 'Invoice updated');
     }
 
+    /**
+     * Records a receipt against an invoice. A partial payment carries the
+     * amount received; totals and status are derived from the payment history
+     * so Total Received and Outstanding always reconcile.
+     */
     public static function recordPayment(string $id): void {
         $user = Middleware::requireAuth();
         $inv  = self::findById((int)$id);
@@ -157,20 +176,140 @@ class InvoiceController {
 
         if ($inv['payment_status'] === 'paid') Response::error('Invoice already fully paid', 409);
 
-        $data   = Request::body();
-        $method = $data['payment_method'] ?? $inv['payment_method'];
-        $full   = (bool)($data['full_payment'] ?? true);
+        $data       = Request::body();
+        $method     = $data['payment_method'] ?? $inv['payment_method'];
+        $full       = (bool)($data['full_payment'] ?? true);
+        $total      = round((float)$inv['total_amount'], 2);
+        $received   = round((float)($inv['amount_received'] ?? 0), 2);
+        $dueNow     = round($total - $received, 2);
 
-        $db = Database::getInstance();
-        if ($full) {
-            $db->prepare("UPDATE invoices SET payment_status = 'paid', payment_method = ?, paid_at = NOW() WHERE id = ?")
-               ->execute([$method, $id]);
-        } else {
-            $db->prepare("UPDATE invoices SET payment_status = 'partial', payment_method = ? WHERE id = ?")
-               ->execute([$method, $id]);
+        if ($dueNow <= 0) Response::error('Nothing is outstanding on this invoice', 409);
+
+        // Full payment settles whatever is still outstanding
+        $amount = $full ? $dueNow : round((float)($data['amount'] ?? 0), 2);
+
+        if (!$full) {
+            if ($amount <= 0) {
+                Response::error('Validation failed', 422, ['amount' => 'Amount received must be greater than zero']);
+            }
+            if ($amount > $dueNow) {
+                Response::error('Validation failed', 422, [
+                    'amount' => 'Amount received cannot exceed the outstanding amount of ' . number_format($dueNow, 2),
+                ]);
+            }
         }
 
-        Response::success(self::findById((int)$id), 'Payment recorded');
+        $paidOn = trim((string)($data['paid_on'] ?? '')) ?: date('Y-m-d');
+        if (!Validator::isDate($paidOn)) {
+            Response::error('Validation failed', 422, ['paid_on' => 'Payment date must be a valid date']);
+        }
+        if (strtotime($paidOn) > strtotime(date('Y-m-d'))) {
+            Response::error('Validation failed', 422, ['paid_on' => 'Payment date cannot be in the future']);
+        }
+
+        $newReceived = round($received + $amount, 2);
+        $isSettled   = $newReceived >= $total - 0.009; // tolerate rounding dust
+        $status      = $isSettled ? 'paid' : 'partial';
+
+        $db = Database::getInstance();
+        $db->beginTransaction();
+        try {
+            $db->prepare('INSERT INTO invoice_payments
+                (invoice_id, franchise_id, amount, payment_method, reference_no, paid_on, note, created_by)
+                VALUES (?,?,?,?,?,?,?,?)')
+               ->execute([
+                   (int)$id,
+                   (int)$inv['franchise_id'],
+                   $amount,
+                   $method,
+                   trim((string)($data['reference_no'] ?? '')) ?: null,
+                   $paidOn,
+                   trim((string)($data['note'] ?? '')) ?: null,
+                   $user['user_id'],
+               ]);
+
+            $db->prepare('UPDATE invoices SET amount_received = ?, payment_status = ?, payment_method = ?,
+                          paid_at = ? WHERE id = ?')
+               ->execute([
+                   $newReceived,
+                   $status,
+                   $method,
+                   $isSettled ? date('Y-m-d H:i:s', strtotime($paidOn)) : null,
+                   (int)$id,
+               ]);
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollBack();
+            throw $e;
+        }
+
+        $invoice = self::findById((int)$id);
+        $invoice['payments'] = self::fetchPayments($db, (int)$id);
+
+        Response::success($invoice, $isSettled ? 'Invoice fully paid' : 'Partial payment recorded');
+    }
+
+    /** Payment/receipt history for one invoice. */
+    public static function payments(string $id): void {
+        $user = Middleware::requireAuth();
+        $inv  = self::findById((int)$id);
+        if (!$inv) Response::error('Invoice not found', 404);
+        Middleware::assertOwnership($user, (int)$inv['franchise_id']);
+
+        $db = Database::getInstance();
+        Response::success([
+            'invoice_no'      => $inv['invoice_no'],
+            'total_amount'    => round((float)$inv['total_amount'], 2),
+            'amount_received' => round((float)($inv['amount_received'] ?? 0), 2),
+            'outstanding'     => round((float)$inv['total_amount'] - (float)($inv['amount_received'] ?? 0), 2),
+            'payment_status'  => $inv['payment_status'],
+            'payments'        => self::fetchPayments($db, (int)$id),
+        ]);
+    }
+
+    /** Reverses a recorded payment and recalculates the invoice status. */
+    public static function deletePayment(string $id, string $paymentId): void {
+        $user = Middleware::requireAuth();
+        $inv  = self::findById((int)$id);
+        if (!$inv) Response::error('Invoice not found', 404);
+        Middleware::assertOwnership($user, (int)$inv['franchise_id']);
+        self::assertCanMutate($user, $inv);
+
+        $db   = Database::getInstance();
+        $stmt = $db->prepare('SELECT * FROM invoice_payments WHERE id = ? AND invoice_id = ?');
+        $stmt->execute([(int)$paymentId, (int)$id]);
+        if (!$stmt->fetch()) Response::error('Payment entry not found', 404);
+
+        $db->beginTransaction();
+        try {
+            $db->prepare('DELETE FROM invoice_payments WHERE id = ?')->execute([(int)$paymentId]);
+
+            $sum = $db->prepare('SELECT COALESCE(SUM(amount),0) FROM invoice_payments WHERE invoice_id = ?');
+            $sum->execute([(int)$id]);
+            $received = round((float)$sum->fetchColumn(), 2);
+            $total    = round((float)$inv['total_amount'], 2);
+            $status   = $received <= 0 ? 'unpaid' : ($received >= $total - 0.009 ? 'paid' : 'partial');
+
+            $db->prepare('UPDATE invoices SET amount_received = ?, payment_status = ?, paid_at = ? WHERE id = ?')
+               ->execute([$received, $status, $status === 'paid' ? date('Y-m-d H:i:s') : null, (int)$id]);
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollBack();
+            throw $e;
+        }
+
+        $invoice = self::findById((int)$id);
+        $invoice['payments'] = self::fetchPayments($db, (int)$id);
+        Response::success($invoice, 'Payment entry removed');
+    }
+
+    private static function fetchPayments(PDO $db, int $invoiceId): array {
+        $stmt = $db->prepare('SELECT p.*, u.name AS recorded_by
+            FROM invoice_payments p
+            LEFT JOIN franchise_users u ON u.id = p.created_by
+            WHERE p.invoice_id = ? ORDER BY p.paid_on ASC, p.id ASC');
+        $stmt->execute([$invoiceId]);
+        return $stmt->fetchAll();
     }
 
     public static function pdf(string $id): void {
@@ -206,6 +345,7 @@ class InvoiceController {
         $db   = Database::getInstance();
         $stmt = $db->prepare('SELECT i.*, c.name AS client_name, c.client_ref_no, c.pan, c.gst,
             f.co_name AS franchise_name, f.alpha_code,
+            ROUND(i.total_amount - i.amount_received, 2) AS outstanding_amount,
             CASE WHEN i.due_date < CURDATE() AND i.payment_status != \'paid\' THEN 1 ELSE 0 END AS is_overdue
             FROM invoices i
             JOIN clients c ON c.id = i.client_id

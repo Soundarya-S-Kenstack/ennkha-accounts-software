@@ -8,6 +8,7 @@ import SuperAdminDashboard from './pages/SuperAdmin/Dashboard.jsx';
 import Franchises from './pages/SuperAdmin/Franchises.jsx';
 import FranchiseDetail from './pages/SuperAdmin/FranchiseDetail.jsx';
 import Reports from './pages/SuperAdmin/Reports.jsx';
+import ReportsModule from './pages/Reports/ReportsModule.jsx';
 import Users from './pages/SuperAdmin/Users.jsx';
 import SuperClients from './pages/SuperAdmin/Clients.jsx';
 import SuperClientForm from './pages/SuperAdmin/ClientForm.jsx';
@@ -71,12 +72,14 @@ export default function App() {
             <Route path="clients/:id"          element={<SuperClientDetail />} />
             <Route path="clients/:id/edit"     element={<SuperClientForm />} />
             <Route path="reports"          element={<Reports />} />
+            <Route path="reports/downloads" element={<ReportsModule />} />
             <Route path="users"            element={<Users />} />
             <Route path="invoices"              element={<Navigate to="/super/invoices/franchise" replace />} />
             <Route path="invoices/my"           element={<SuperInvoices scope="my" />} />
             <Route path="invoices/franchise"    element={<SuperInvoices scope="franchise" />} />
             <Route path="invoices/new"          element={<SuperInvoiceForm />} />
-            <Route path="invoices/:id/edit"     element={<SuperInvoiceForm />} />
+            {/* Created invoices are finalized documents and cannot be edited */}
+            <Route path="invoices/:id/edit"     element={<Navigate to="/super/invoices/my" replace />} />
             <Route path="quotations"            element={<Navigate to="/super/quotations/franchise" replace />} />
             <Route path="quotations/my"         element={<SuperQuotations scope="my" />} />
             <Route path="quotations/franchise"  element={<SuperQuotations scope="franchise" />} />
@@ -99,9 +102,11 @@ export default function App() {
             <Route path="quotations"          element={<Quotations />} />
             <Route path="quotations/new"      element={<QuotationForm />} />
             <Route path="quotations/:id/edit" element={<QuotationForm />} />
+            <Route path="reports"             element={<ReportsModule />} />
             <Route path="invoices"            element={<Invoices />} />
             <Route path="invoices/new"        element={<InvoiceForm />} />
-            <Route path="invoices/:id/edit"   element={<InvoiceForm />} />
+            {/* Created invoices are finalized documents and cannot be edited */}
+            <Route path="invoices/:id/edit"   element={<Navigate to="/invoices" replace />} />
             <Route path="profile"             element={<Profile />} />
           </Route>
 

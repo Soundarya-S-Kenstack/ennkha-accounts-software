@@ -11,21 +11,28 @@ class PdfGenerator
     $rawPath = str_replace('\\', '/', $rawPath);
     $rel = ltrim($rawPath, '/');
 
-    // Most robust path extraction: keep everything after the last "uploads/" marker.
-    $uploadsPos = strripos($rel, 'uploads/');
-    if ($uploadsPos !== false) {
-      $rel = substr($rel, $uploadsPos + strlen('uploads/'));
+    // Most robust path extraction: keep everything after the last "files/" or "uploads/" marker.
+    $filesPos = strripos($rel, 'files/');
+    if ($filesPos !== false) {
+      $rel = substr($rel, $filesPos + strlen('files/'));
     } else {
-      $prefixes = [
-        rtrim(str_replace('\\', '/', UPLOAD_URL_PREFIX), '/') . '/',
-        '/uploads/',
-        'uploads/',
-      ];
-      foreach ($prefixes as $prefix) {
-        $normalizedPrefix = ltrim($prefix, '/');
-        if (strpos($rel, $normalizedPrefix) === 0) {
-          $rel = substr($rel, strlen($normalizedPrefix));
-          break;
+      $uploadsPos = strripos($rel, 'uploads/');
+      if ($uploadsPos !== false) {
+        $rel = substr($rel, $uploadsPos + strlen('uploads/'));
+      } else {
+        $prefixes = [
+          rtrim(str_replace('\\', '/', UPLOAD_URL_PREFIX), '/') . '/',
+          '/files/',
+          'files/',
+          '/uploads/',
+          'uploads/',
+        ];
+        foreach ($prefixes as $prefix) {
+          $normalizedPrefix = ltrim($prefix, '/');
+          if (strpos($rel, $normalizedPrefix) === 0) {
+            $rel = substr($rel, strlen($normalizedPrefix));
+            break;
+          }
         }
       }
     }
@@ -71,20 +78,27 @@ class PdfGenerator
     $rawPath = str_replace('\\', '/', $rawPath);
     $rel = ltrim($rawPath, '/');
 
-    $uploadsPos = strripos($rel, 'uploads/');
-    if ($uploadsPos !== false) {
-      $rel = substr($rel, $uploadsPos + strlen('uploads/'));
+    $filesPos = strripos($rel, 'files/');
+    if ($filesPos !== false) {
+      $rel = substr($rel, $filesPos + strlen('files/'));
     } else {
-      $prefixes = [
-        rtrim(str_replace('\\', '/', UPLOAD_URL_PREFIX), '/') . '/',
-        '/uploads/',
-        'uploads/',
-      ];
-      foreach ($prefixes as $prefix) {
-        $normalizedPrefix = ltrim($prefix, '/');
-        if (strpos($rel, $normalizedPrefix) === 0) {
-          $rel = substr($rel, strlen($normalizedPrefix));
-          break;
+      $uploadsPos = strripos($rel, 'uploads/');
+      if ($uploadsPos !== false) {
+        $rel = substr($rel, $uploadsPos + strlen('uploads/'));
+      } else {
+        $prefixes = [
+          rtrim(str_replace('\\', '/', UPLOAD_URL_PREFIX), '/') . '/',
+          '/files/',
+          'files/',
+          '/uploads/',
+          'uploads/',
+        ];
+        foreach ($prefixes as $prefix) {
+          $normalizedPrefix = ltrim($prefix, '/');
+          if (strpos($rel, $normalizedPrefix) === 0) {
+            $rel = substr($rel, strlen($normalizedPrefix));
+            break;
+          }
         }
       }
     }
@@ -132,6 +146,33 @@ class PdfGenerator
   private static function e($value): string
   {
     return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
+  }
+
+  /**
+   * All GSTINs recorded for a client, primary first, as a display string.
+   * Falls back to the legacy single clients.gst value.
+   */
+  private static function clientGstins(array $cl): string
+  {
+    $list = [];
+    foreach (($cl['gstins'] ?? []) as $row) {
+      $gstin = is_array($row) ? ($row['gstin'] ?? '') : (string) $row;
+      if ($gstin !== '') $list[] = $gstin;
+    }
+    if (!$list && !empty($cl['gst'])) $list[] = $cl['gst'];
+    return implode(', ', array_unique($list));
+  }
+
+  /** Financial year for a document, derived from its date when not stored. */
+  private static function financialYear(array $doc): string
+  {
+    $fy = trim((string) ($doc['financial_year'] ?? ''));
+    if ($fy !== '') return $fy;
+
+    $ts    = strtotime($doc['created_at'] ?? 'now') ?: time();
+    $year  = (int) date('Y', $ts);
+    $start = (int) date('n', $ts) >= 4 ? $year : $year - 1;
+    return $start . '-' . str_pad((string) (($start + 1) % 100), 2, '0', STR_PAD_LEFT);
   }
 
   private static function firstValue(array $row, array $keys): string
@@ -476,6 +517,7 @@ class PdfGenerator
     $profile = self::franchiseProfile($fr);
     $items = BillingCalculator::decodeItems($inv);
     $invDate = date('d-M-Y', strtotime($inv['created_at']));
+    $financialYear = self::financialYear($inv);
     $clientAddress = implode(', ', array_filter([$cl['address_line1'], $cl['address_line2'], $cl['address_line3'], $cl['district'], $cl['state'], $cl['pin_code']]));
 
     $logoHtml = self::logoHtml($profile);
@@ -489,9 +531,11 @@ class PdfGenerator
         . '<td style="border-right:1px solid #000; padding:8px 10px; text-align:left; vertical-align:top;">'
         . '<div style="font-weight:bold;">' . htmlspecialchars($item['service_name'] ?? 'Service') . '</div>'
         . ($item['description'] ? '<div style="font-size:9.5px; color:#555; margin-top:2px;">' . nl2br(htmlspecialchars($item['description'])) . '</div>' : '')
-        . (($item['quantity'] > 1 || (float) $item['rate'] != $amount) ? '<div style="font-size:9px; color:#666; margin-top:2px;">Rate: Rs. ' . number_format((float) $item['rate'], 2) . ' | Qty: ' . number_format((float) $item['quantity'], 2) . '</div>' : '')
+        . (($item['quantity'] > 1 || (float) $item['rate'] != $amount) ? '<div style="font-size:9px; color:#666; margin-top:2px;">Rate: Rs. ' . number_format((float) $item['rate'], 2) . ' | Qty: ' . (floor((float) $item['quantity']) == (float) $item['quantity'] ? (int) $item['quantity'] : number_format((float) $item['quantity'], 2)) . '</div>' : '')
         . '</td>'
-        . '<td style="border-right:1px solid #000; padding:8px 10px; text-align:center; vertical-align:top;"></td>'
+        // F.Y. / Period — a per-item value wins, else the document's financial year
+        . '<td style="border-right:1px solid #000; padding:8px 10px; text-align:center; vertical-align:top;">'
+        . self::e(trim((string) ($item['period'] ?? '')) ?: $financialYear) . '</td>'
         . '<td style="padding:8px 10px; text-align:right; vertical-align:top; font-weight:bold;">' . number_format($amount, 2) . '</td>'
         . '</tr>';
     }
@@ -587,7 +631,7 @@ class PdfGenerator
         </tr>
         <tr>
           <td style="font-weight:bold; vertical-align:top; padding:8px 0 2px 0;">GSTIN:</td>
-          <td style="vertical-align:top; padding:8px 0 2px 0; font-weight:normal;">' . htmlspecialchars($cl['gst'] ?? '') . '</td>
+          <td style="vertical-align:top; padding:8px 0 2px 0; font-weight:normal;">' . self::e(self::clientGstins($cl)) . '</td>
         </tr>
       </table>
     </td>
@@ -660,6 +704,7 @@ class PdfGenerator
     $profile = self::franchiseProfile($fr);
     $items = BillingCalculator::decodeItems($qt);
     $qtDate = date('d-M-Y', strtotime($qt['created_at']));
+    $financialYear = self::financialYear($qt);
     $clientAddress = implode(', ', array_filter([$cl['address_line1'], $cl['address_line2'], $cl['address_line3'], $cl['district'], $cl['state'], $cl['pin_code']]));
 
     $logoHtml = self::logoHtml($profile);
@@ -673,9 +718,11 @@ class PdfGenerator
         . '<td style="border-right:1px solid #000; padding:8px 10px; text-align:left; vertical-align:top;">'
         . '<div style="font-weight:bold;">' . htmlspecialchars($item['service_name'] ?? 'Service') . '</div>'
         . ($item['description'] ? '<div style="font-size:9.5px; color:#555; margin-top:2px;">' . nl2br(htmlspecialchars($item['description'])) . '</div>' : '')
-        . (($item['quantity'] > 1 || (float) $item['rate'] != $amount) ? '<div style="font-size:9px; color:#666; margin-top:2px;">Rate: Rs. ' . number_format((float) $item['rate'], 2) . ' | Qty: ' . number_format((float) $item['quantity'], 2) . '</div>' : '')
+        . (($item['quantity'] > 1 || (float) $item['rate'] != $amount) ? '<div style="font-size:9px; color:#666; margin-top:2px;">Rate: Rs. ' . number_format((float) $item['rate'], 2) . ' | Qty: ' . (floor((float) $item['quantity']) == (float) $item['quantity'] ? (int) $item['quantity'] : number_format((float) $item['quantity'], 2)) . '</div>' : '')
         . '</td>'
-        . '<td style="border-right:1px solid #000; padding:8px 10px; text-align:center; vertical-align:top;"></td>'
+        // F.Y. / Period — a per-item value wins, else the document's financial year
+        . '<td style="border-right:1px solid #000; padding:8px 10px; text-align:center; vertical-align:top;">'
+        . self::e(trim((string) ($item['period'] ?? '')) ?: $financialYear) . '</td>'
         . '<td style="padding:8px 10px; text-align:right; vertical-align:top; font-weight:bold;">' . number_format($amount, 2) . '</td>'
         . '</tr>';
     }
@@ -771,7 +818,7 @@ class PdfGenerator
         </tr>
         <tr>
           <td style="font-weight:bold; vertical-align:top; padding:8px 0 2px 0;">GSTIN:</td>
-          <td style="vertical-align:top; padding:8px 0 2px 0; font-weight:normal;">' . htmlspecialchars($cl['gst'] ?? '') . '</td>
+          <td style="vertical-align:top; padding:8px 0 2px 0; font-weight:normal;">' . self::e(self::clientGstins($cl)) . '</td>
         </tr>
       </table>
     </td>
@@ -784,6 +831,10 @@ class PdfGenerator
         <tr>
           <td style="font-weight:bold; text-align:right; white-space:nowrap; padding:2px 6px 2px 0; vertical-align:top;">No:</td>
           <td style="font-weight:normal; text-align:left; white-space:nowrap; padding:2px 0; min-width:120px; vertical-align:top;">' . htmlspecialchars($qt['quotation_no'] ?? '') . '</td>
+        </tr>
+        <tr>
+          <td style="font-weight:bold; text-align:right; white-space:nowrap; padding:2px 6px 2px 0; vertical-align:top;">Financial Year:</td>
+          <td style="font-weight:normal; text-align:left; white-space:nowrap; padding:2px 0; min-width:120px; vertical-align:top;">' . self::e($financialYear) . '</td>
         </tr>
       </table>
     </td>
@@ -896,6 +947,7 @@ class PdfGenerator
     $profile = self::franchiseProfile($fr);
     $items = BillingCalculator::decodeItems($inv);
     $invDate = date('d-M-Y', strtotime($inv['created_at']));
+    $financialYear = self::financialYear($inv);
     $clientAddress = implode(', ', array_filter([$cl['address_line1'], $cl['address_line2'], $cl['address_line3'], $cl['district'], $cl['state'], $cl['pin_code']]));
 
     $logoHtml = self::logoHtml($profile, true);
@@ -925,7 +977,7 @@ class PdfGenerator
       . '      <table width="100%" cellspacing="0" cellpadding="1">'
       . '        <tr><td width="70px" style="font-weight:bold;">Name:</td><td style="font-weight:normal;">' . htmlspecialchars($cl['name'] ?? '') . '</td></tr>'
       . '        <tr><td style="font-weight:bold; valign:top;">Address:</td><td style="font-weight:normal;">' . htmlspecialchars($clientAddress) . '</td></tr>'
-      . '        <tr><td style="font-weight:bold; padding-top:4px;">GSTIN:</td><td style="padding-top:4px; font-weight:normal;">' . htmlspecialchars($cl['gst'] ?? '') . '</td></tr>'
+      . '        <tr><td style="font-weight:bold; padding-top:4px;">GSTIN:</td><td style="padding-top:4px; font-weight:normal;">' . self::e(self::clientGstins($cl)) . '</td></tr>'
       . '      </table>'
       . '    </td>'
       . '    <td width="40%" valign="top">'
@@ -949,12 +1001,13 @@ class PdfGenerator
     foreach ($items as $idx => $item) {
       $amount = (float) ($item['amount'] ?? ((float) ($item['quantity'] ?? 1) * (float) ($item['rate'] ?? 0)));
       $itemDesc = $item['description'] ? '<br/><span style="font-size:8px;color:#555555;">' . nl2br(htmlspecialchars($item['description'])) . '</span>' : '';
-      $qtyRate = ($item['quantity'] > 1 || (float) $item['rate'] != $amount) ? '<br/><span style="font-size:7.5px;color:#666666;">Rate: Rs. ' . number_format((float) $item['rate'], 2) . ' | Qty: ' . number_format((float) $item['quantity'], 2) . '</span>' : '';
+      $qtyRate = ($item['quantity'] > 1 || (float) $item['rate'] != $amount) ? '<br/><span style="font-size:7.5px;color:#666666;">Rate: Rs. ' . number_format((float) $item['rate'], 2) . ' | Qty: ' . (floor((float) $item['quantity']) == (float) $item['quantity'] ? (int) $item['quantity'] : number_format((float) $item['quantity'], 2)) . '</span>' : '';
 
       $rowsHtml .= '<tr>'
         . '<td width="8%" border="1" align="center" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:1px solid #000000;border-right:1px solid #000000;">' . ($idx + 1) . '</td>'
         . '<td width="52%" border="1" align="left" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;"><b>' . htmlspecialchars($item['service_name'] ?? 'Service') . '</b>' . $itemDesc . $qtyRate . '</td>'
-        . '<td width="20%" border="1" align="center" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;"></td>'
+        . '<td width="20%" border="1" align="center" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;">'
+        . self::e(trim((string) ($item['period'] ?? '')) ?: $financialYear) . '</td>'
         . '<td width="20%" border="1" align="right" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;"><b>' . number_format($amount, 2) . '</b></td>'
         . '</tr>';
     }
@@ -1069,6 +1122,7 @@ class PdfGenerator
     $profile = self::franchiseProfile($fr);
     $items = BillingCalculator::decodeItems($qt);
     $qtDate = date('d-M-Y', strtotime($qt['created_at']));
+    $financialYear = self::financialYear($qt);
     $clientAddress = implode(', ', array_filter([$cl['address_line1'], $cl['address_line2'], $cl['address_line3'], $cl['district'], $cl['state'], $cl['pin_code']]));
 
     $logoHtml = self::logoHtml($profile, true);
@@ -1098,7 +1152,7 @@ class PdfGenerator
       . '      <table width="100%" cellspacing="0" cellpadding="1">'
       . '        <tr><td width="70px" style="font-weight:bold;">Name:</td><td style="font-weight:normal;">' . htmlspecialchars($cl['name'] ?? '') . '</td></tr>'
       . '        <tr><td style="font-weight:bold; valign:top;">Address:</td><td style="font-weight:normal;">' . htmlspecialchars($clientAddress) . '</td></tr>'
-      . '        <tr><td style="font-weight:bold; padding-top:4px;">GSTIN:</td><td style="padding-top:4px; font-weight:normal;">' . htmlspecialchars($cl['gst'] ?? '') . '</td></tr>'
+      . '        <tr><td style="font-weight:bold; padding-top:4px;">GSTIN:</td><td style="padding-top:4px; font-weight:normal;">' . self::e(self::clientGstins($cl)) . '</td></tr>'
       . '      </table>'
       . '    </td>'
       . '    <td width="40%" valign="top">'
@@ -1111,6 +1165,10 @@ class PdfGenerator
       . '          <td width="38" align="left" style="font-weight:bold; white-space:nowrap;">No:</td>'
       . '          <td align="left" style="font-weight:normal; white-space:nowrap;">' . htmlspecialchars($qt['quotation_no'] ?? '') . '</td>'
       . '        </tr>'
+      . '        <tr>'
+      . '          <td width="38" align="left" style="font-weight:bold; white-space:nowrap;">F.Y.:</td>'
+      . '          <td align="left" style="font-weight:normal; white-space:nowrap;">' . self::e($financialYear) . '</td>'
+      . '        </tr>'
       . '      </table>'
       . '    </td>'
       . '  </tr>'
@@ -1122,12 +1180,13 @@ class PdfGenerator
     foreach ($items as $idx => $item) {
       $amount = (float) ($item['amount'] ?? ((float) ($item['quantity'] ?? 1) * (float) ($item['rate'] ?? 0)));
       $itemDesc = $item['description'] ? '<br/><span style="font-size:8px;color:#555555;">' . nl2br(htmlspecialchars($item['description'])) . '</span>' : '';
-      $qtyRate = ($item['quantity'] > 1 || (float) $item['rate'] != $amount) ? '<br/><span style="font-size:7.5px;color:#666666;">Rate: Rs. ' . number_format((float) $item['rate'], 2) . ' | Qty: ' . number_format((float) $item['quantity'], 2) . '</span>' : '';
+      $qtyRate = ($item['quantity'] > 1 || (float) $item['rate'] != $amount) ? '<br/><span style="font-size:7.5px;color:#666666;">Rate: Rs. ' . number_format((float) $item['rate'], 2) . ' | Qty: ' . (floor((float) $item['quantity']) == (float) $item['quantity'] ? (int) $item['quantity'] : number_format((float) $item['quantity'], 2)) . '</span>' : '';
 
       $rowsHtml .= '<tr>'
         . '<td width="8%" border="1" align="center" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:1px solid #000000;border-right:1px solid #000000;">' . ($idx + 1) . '</td>'
         . '<td width="52%" border="1" align="left" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;"><b>' . htmlspecialchars($item['service_name'] ?? 'Service') . '</b>' . $itemDesc . $qtyRate . '</td>'
-        . '<td width="20%" border="1" align="center" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;"></td>'
+        . '<td width="20%" border="1" align="center" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;">'
+        . self::e(trim((string) ($item['period'] ?? '')) ?: $financialYear) . '</td>'
         . '<td width="20%" border="1" align="right" style="padding:5px;border-top:none;border-bottom:1px solid #000000;border-left:none;border-right:1px solid #000000;"><b>' . number_format($amount, 2) . '</b></td>'
         . '</tr>';
     }
