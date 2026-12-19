@@ -66,65 +66,128 @@ class FranchiseController {
         return UPLOAD_URL_PREFIX . $tail;
     }
 
-    private static function compressedWebpUpload(array $file): array {
-        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            Response::error('Upload failed', 422);
-        }
-
-        $allowed = ['image/jpeg', 'image/png', 'image/webp'];
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mime = finfo_file($finfo, $file['tmp_name']);
-        finfo_close($finfo);
-
-        if (!in_array($mime, $allowed, true)) {
-            Response::error('Invalid file type. Upload JPG, PNG, or WebP.', 422);
-        }
-        if (($file['size'] ?? 0) > 2 * 1024 * 1024) {
-            Response::error('File too large (max 2MB)', 422);
-        }
-        if (!function_exists('imagecreatefromstring') || !function_exists('imagewebp')) {
-            Response::error('Image compression requires PHP GD with WebP support enabled.', 500);
-        }
-
-        $sourceBytes = file_get_contents($file['tmp_name']);
-        if ($sourceBytes === false) Response::error('Upload failed', 500);
-
-        $source = @imagecreatefromstring($sourceBytes);
-        if (!$source) Response::error('Could not read image', 422);
-
-        $width = imagesx($source);
-        $height = imagesy($source);
-        if ($width < 1 || $height < 1 || ($width * $height) > 25000000) {
-            imagedestroy($source);
-            Response::error('Image dimensions are too large', 422);
-        }
-
-        $targetWidth = $width;
-        $targetHeight = $height;
-
-        $target = imagecreatetruecolor($targetWidth, $targetHeight);
-        $white = imagecolorallocate($target, 255, 255, 255);
-        imagefilledrectangle($target, 0, 0, $targetWidth, $targetHeight, $white);
-        imagealphablending($target, true);
-
-        imagecopyresampled($target, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
-
-        ob_start();
-        $ok = imagewebp($target, null, 82);
-        $webpBytes = ob_get_clean();
-
-        imagedestroy($source);
-        imagedestroy($target);
-
-        if (!$ok || !is_string($webpBytes) || $webpBytes === '') {
-            Response::error('Could not compress image', 500);
-        }
-
-        return [
-            'data' => $webpBytes,
-            'mime' => 'image/webp',
-        ];
+    
+private static function compressedWebpUpload(array $file): array {
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        Response::error('Upload failed', 422);
     }
+
+    $allowed = ['image/jpeg', 'image/png', 'image/webp'];
+
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mime = finfo_file($finfo, $file['tmp_name']);
+    finfo_close($finfo);
+
+    if (!in_array($mime, $allowed, true)) {
+        Response::error('Invalid file type. Upload JPG, PNG, or WebP.', 422);
+    }
+
+    if (($file['size'] ?? 0) > 2 * 1024 * 1024) {
+        Response::error('File too large (max 2MB)', 422);
+    }
+
+    $imageBytes = file_get_contents($file['tmp_name']);
+
+    if ($imageBytes === false || $imageBytes === '') {
+        Response::error('Could not read image', 422);
+    }
+
+    return [
+        'data' => $imageBytes,
+        'mime' => $mime,
+    ];
+}
+
+private static function saveBrandingJpg(int $franchiseId, string $type, string $imageBytes): string
+{
+    if (!in_array($type, ['logo', 'seal'], true)) {
+        throw new InvalidArgumentException('Invalid branding image type');
+    }
+
+    $folder = $type === 'logo' ? 'logos' : 'seals';
+    $directory = UPLOAD_PATH . $folder . DIRECTORY_SEPARATOR;
+
+    if (!is_dir($directory) && !mkdir($directory, 0755, true)) {
+        Response::error('Could not create branding image directory', 500);
+    }
+
+    $targetPath = $directory . 'franchise_' . $franchiseId . '.jpg';
+
+    $inputPath = tempnam(sys_get_temp_dir(), 'ennkha_branding_');
+    $outputPath = tempnam($directory, '.branding_');
+
+    if ($inputPath === false || $outputPath === false) {
+        Response::error('Could not create temporary image files', 500);
+    }
+
+    try {
+        if (file_put_contents($inputPath, $imageBytes) === false) {
+            Response::error('Could not save temporary image', 500);
+        }
+
+        $python = 'C:\\Users\\Admin\\AppData\\Local\\Programs\\Python\\Python313\\python.exe';
+
+        $script = <<<'PYTHON'
+import sys
+from PIL import Image, ImageOps
+
+source = sys.argv[1]
+destination = sys.argv[2]
+
+with Image.open(source) as image:
+    image = ImageOps.exif_transpose(image).convert("RGBA")
+    background = Image.new("RGB", image.size, (255, 255, 255))
+    background.paste(image, mask=image.getchannel("A"))
+    background.save(destination, "JPEG", quality=92, optimize=True)
+PYTHON;
+
+        $process = proc_open(
+            [$python, '-c', $script, $inputPath, $outputPath],
+            [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w']
+            ],
+            $pipes
+        );
+
+        if (!is_resource($process)) {
+            Response::error('Could not start Python image conversion', 500);
+        }
+
+        fclose($pipes[0]);
+        $stdout = stream_get_contents($pipes[1]);
+        $stderr = stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+
+        $exitCode = proc_close($process);
+
+        if ($exitCode !== 0 || !is_file($outputPath) || filesize($outputPath) === 0) {
+            error_log('Branding JPG conversion failed: ' . $stderr);
+            Response::error('Could not convert branding image to JPG', 500);
+        }
+
+        if (is_file($targetPath) && !unlink($targetPath)) {
+            Response::error('Could not replace previous branding image', 500);
+        }
+
+        if (!rename($outputPath, $targetPath)) {
+            Response::error('Could not save converted branding image', 500);
+        }
+
+        return $targetPath;
+
+    } finally {
+        if (is_file($inputPath)) {
+            unlink($inputPath);
+        }
+
+        if (is_file($outputPath)) {
+            unlink($outputPath);
+        }
+    }
+}
 
     public static function index(): void {
         $user   = Middleware::requireAuth();
@@ -293,78 +356,123 @@ class FranchiseController {
     }
 
     public static function uploadLogo(string $id): void {
-        $user = Middleware::requireAuth();
-        if ($user['role'] !== 'super_admin' && (int)$user['franchise_id'] !== (int)$id) {
-            Response::error('Forbidden', 403);
-        }
+    $user = Middleware::requireAuth();
 
-        if (empty($_FILES['logo'])) Response::error('No file uploaded', 422);
-        $image = self::compressedWebpUpload($_FILES['logo']);
-
-        $db = Database::getInstance();
-        self::ensureBrandingColumns();
-        $logoUrl = self::apiImageUrl((int)$id, 'logo');
-        $stmt = $db->prepare('UPDATE franchises SET co_logo = ?, co_logo_blob = ?, co_logo_mime = ? WHERE id = ?');
-        $stmt->bindValue(1, $logoUrl);
-        $stmt->bindValue(2, $image['data'], PDO::PARAM_LOB);
-        $stmt->bindValue(3, $image['mime']);
-        $stmt->bindValue(4, (int)$id, PDO::PARAM_INT);
-        $stmt->execute();
-
-        Response::success(['logo_url' => $logoUrl], 'Logo uploaded');
+    if ($user['role'] !== 'super_admin' && (int)$user['franchise_id'] !== (int)$id) {
+        Response::error('Forbidden', 403);
     }
+
+    if (empty($_FILES['logo'])) {
+        Response::error('No file uploaded', 422);
+    }
+
+    $image = self::compressedWebpUpload($_FILES['logo']);
+
+    // Automatically create the JPG version for TCPDF.
+    self::saveBrandingJpg((int)$id, 'logo', $image['data']);
+
+    $db = Database::getInstance();
+    self::ensureBrandingColumns();
+
+    $logoUrl = self::apiImageUrl((int)$id, 'logo');
+
+    $stmt = $db->prepare(
+        'UPDATE franchises
+         SET co_logo = ?, co_logo_blob = ?, co_logo_mime = ?
+         WHERE id = ?'
+    );
+
+    $stmt->bindValue(1, $logoUrl);
+    $stmt->bindValue(2, $image['data'], PDO::PARAM_LOB);
+    $stmt->bindValue(3, $image['mime']);
+    $stmt->bindValue(4, (int)$id, PDO::PARAM_INT);
+    $stmt->execute();
+
+    Response::success(['logo_url' => $logoUrl], 'Logo uploaded');
+}
 
     public static function uploadSeal(string $id): void {
-        $user = Middleware::requireAuth();
-        if ($user['role'] !== 'super_admin' && (int)$user['franchise_id'] !== (int)$id) {
-            Response::error('Forbidden', 403);
-        }
+    $user = Middleware::requireAuth();
 
-        if (empty($_FILES['seal'])) Response::error('No file uploaded', 422);
-        $image = self::compressedWebpUpload($_FILES['seal']);
-
-        $db = Database::getInstance();
-        self::ensureBrandingColumns();
-        $sealUrl = self::apiImageUrl((int)$id, 'seal');
-        $stmt = $db->prepare('UPDATE franchises SET signed_seal = ?, signed_seal_blob = ?, signed_seal_mime = ? WHERE id = ?');
-        $stmt->bindValue(1, $sealUrl);
-        $stmt->bindValue(2, $image['data'], PDO::PARAM_LOB);
-        $stmt->bindValue(3, $image['mime']);
-        $stmt->bindValue(4, (int)$id, PDO::PARAM_INT);
-        $stmt->execute();
-
-        Response::success(['seal_url' => $sealUrl], 'Signed seal uploaded');
+    if ($user['role'] !== 'super_admin' && (int)$user['franchise_id'] !== (int)$id) {
+        Response::error('Forbidden', 403);
     }
 
-    public static function brandingImage(string $id, string $type): void {
-        if (!in_array($type, ['logo', 'seal'], true)) {
-            http_response_code(404);
-            exit;
-        }
+    if (empty($_FILES['seal'])) {
+        Response::error('No file uploaded', 422);
+    }
 
-        self::ensureBrandingColumns();
-        $blobColumn = $type === 'logo' ? 'co_logo_blob' : 'signed_seal_blob';
-        $mimeColumn = $type === 'logo' ? 'co_logo_mime' : 'signed_seal_mime';
+    $image = self::compressedWebpUpload($_FILES['seal']);
 
-        $db = Database::getInstance();
-        $stmt = $db->prepare("SELECT `$blobColumn` AS image_blob, `$mimeColumn` AS image_mime FROM franchises WHERE id = ?");
-        $stmt->execute([(int)$id]);
-        $row = $stmt->fetch();
+    // Automatically create the JPG version for TCPDF.
+    self::saveBrandingJpg((int)$id, 'seal', $image['data']);
 
-        if (!$row || empty($row['image_blob'])) {
-            http_response_code(404);
-            header_remove('Content-Type');
-            header('Content-Type: text/plain; charset=utf-8');
-            echo 'Image not found';
-            exit;
-        }
+    $db = Database::getInstance();
+    self::ensureBrandingColumns();
 
-        header_remove('Content-Type');
-        header('Content-Type: ' . ($row['image_mime'] ?: 'image/png'));
-        header('Cache-Control: public, max-age=31536000');
-        echo $row['image_blob'];
+    $sealUrl = self::apiImageUrl((int)$id, 'seal');
+
+    $stmt = $db->prepare(
+        'UPDATE franchises
+         SET signed_seal = ?, signed_seal_blob = ?, signed_seal_mime = ?
+         WHERE id = ?'
+    );
+
+    $stmt->bindValue(1, $sealUrl);
+    $stmt->bindValue(2, $image['data'], PDO::PARAM_LOB);
+    $stmt->bindValue(3, $image['mime']);
+    $stmt->bindValue(4, (int)$id, PDO::PARAM_INT);
+    $stmt->execute();
+
+    Response::success(['seal_url' => $sealUrl], 'Signed seal uploaded');
+}
+    
+public static function brandingImage(string $id, string $type): void {
+    if (!in_array($type, ['logo', 'seal'], true)) {
+        http_response_code(404);
         exit;
     }
+
+    self::ensureBrandingColumns();
+
+    $blobColumn = $type === 'logo' ? 'co_logo_blob' : 'signed_seal_blob';
+    $mimeColumn = $type === 'logo' ? 'co_logo_mime' : 'signed_seal_mime';
+
+    $db = Database::getInstance();
+    $stmt = $db->prepare(
+        "SELECT `$blobColumn` AS image_blob, `$mimeColumn` AS image_mime
+         FROM franchises WHERE id = ?"
+    );
+    $stmt->execute([(int)$id]);
+    $row = $stmt->fetch();
+
+    if (!$row || empty($row['image_blob'])) {
+        http_response_code(404);
+        header_remove('Content-Type');
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'Image not found';
+        exit;
+    }
+
+    // Remove any UTF-8 BOM markers before the actual image data.
+    $imageBlob = (string)$row['image_blob'];
+
+    while (strncmp($imageBlob, "\xEF\xBB\xBF", 3) === 0) {
+        $imageBlob = substr($imageBlob, 3);
+    }
+
+    header_remove('Content-Type');
+header('Content-Type: ' . ($row['image_mime'] ?: 'image/png'));
+header('Content-Length: ' . strlen($imageBlob));
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: no-cache, no-store, must-revalidate');
+
+// Temporary debug log
+error_log('LOGO DEBUG: ' . bin2hex(substr($imageBlob, 0, 12)));
+
+echo $imageBlob;
+exit;
+}
 
     public static function users(string $id): void {
         $user = Middleware::requireAuth();

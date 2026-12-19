@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 class PdfGenerator
 {
 
@@ -215,7 +215,8 @@ class PdfGenerator
       'logo' => self::firstValue($fr, ['co_logo', 'logo_url']),
       'logo_blob' => $fr['co_logo_blob'] ?? null,
       'logo_mime' => $fr['co_logo_mime'] ?? null,
-      'address' => self::firstValue($fr, ['address']),
+      'logo_jpg' => UPLOAD_PATH . 'logos' . DIRECTORY_SEPARATOR . 'franchise_' . (int)($fr['id'] ?? 0) . '.jpg',
+     'address' => self::firstValue($fr, ['address']),
       'gstin' => self::firstValue($fr, ['gstin', 'gst_no', 'gst_number', 'gst']),
       'email' => self::firstValue($fr, ['email_preferred', 'email']),
       'mobile' => self::firstValue($fr, ['mobile_for_pay']),
@@ -228,6 +229,8 @@ class PdfGenerator
       'signed_seal' => self::firstValue($fr, ['signed_seal', 'seal_url']),
       'signed_seal_blob' => $fr['signed_seal_blob'] ?? null,
       'signed_seal_mime' => $fr['signed_seal_mime'] ?? null,
+      'seal_jpg' => UPLOAD_PATH . 'seals' . DIRECTORY_SEPARATOR . 'franchise_' . (int)($fr['id'] ?? 0) . '.jpg',
+
     ];
   }
 
@@ -241,51 +244,63 @@ class PdfGenerator
     return 'Accounting to Audit - Professionally at your service';
   }
 
-  private static function logoHtml(array $profile, bool $tcpdf = false): string
-  {
+  
+private static function logoHtml(array $profile, bool $tcpdf = false): string
+{
     if ($tcpdf) {
-      $logoPath = self::uploadImageDiskPath($profile['logo'] ?? null, ['logos']);
-      if ($logoPath) {
-        return '<img src="' . $logoPath . '" width="80">';
-      }
+        $logoPath = $profile['logo_jpg'] ?? '';
+
+        if ($logoPath && is_file($logoPath) && is_readable($logoPath)) {
+            return '<img src="' . self::e($logoPath) . '" width="80">';
+        }
     }
 
-    $logoUri = self::imageDataUriFromBlob($profile['logo_blob'] ?? null, $profile['logo_mime'] ?? null)
-      ?: self::logoDataUri($profile['logo'] ?? null);
+    $logoUri = self::imageDataUriFromBlob(
+        $profile['logo_blob'] ?? null,
+        $profile['logo_mime'] ?? null
+    ) ?: self::logoDataUri($profile['logo'] ?? null);
+
     if ($logoUri) {
-      return $tcpdf
-        ? '<img src="' . $logoUri . '" width="80">'
-        : '<img src="' . $logoUri . '" style="width:80px; height:auto; display:block;">';
+        return $tcpdf
+            ? '<img src="' . $logoUri . '" width="80">'
+            : '<img src="' . $logoUri . '" style="width:80px; height:auto; display:block;">';
     }
 
     $style = 'font-size:24px;font-weight:bold;color:' . self::e($profile['color']) . ';';
-    if (!$tcpdf)
-      $style = str_replace(';', '; ', $style);
+
+    if (!$tcpdf) {
+        $style = str_replace(';', '; ', $style);
+    }
+
     $tag = $tcpdf ? 'span' : 'div';
-    return '<' . $tag . ' style="' . $style . '">' . self::e($profile['initials']) . '</' . $tag . '>';
-  }
 
-  private static function signatureSealHtml(array $profile, bool $tcpdf = false): string
-  {
+    return '<' . $tag . ' style="' . $style . '">' .
+        self::e($profile['initials']) .
+        '</' . $tag . '>';
+}
+private static function signatureSealHtml(array $profile, bool $tcpdf = false): string
+{
     if ($tcpdf) {
-      $sealPath = self::sealDiskPath($profile['signed_seal'] ?? '');
-      if ($sealPath) {
-        return '<img src="' . $sealPath . '" width="90"><br/>';
-      }
+        $sealPath = $profile['seal_jpg'] ?? '';
+
+        if ($sealPath && is_file($sealPath) && is_readable($sealPath)) {
+            return '<img src="' . self::e($sealPath) . '" width="90"><br/>';
+        }
     }
 
-    $sealUri = self::imageDataUriFromBlob($profile['signed_seal_blob'] ?? null, $profile['signed_seal_mime'] ?? null)
-      ?: self::sealDataUri($profile['signed_seal'] ?? '');
-    if (!$sealUri)
-      return '';
+    $sealUri = self::imageDataUriFromBlob(
+        $profile['signed_seal_blob'] ?? null,
+        $profile['signed_seal_mime'] ?? null
+    ) ?: self::sealDataUri($profile['signed_seal'] ?? '');
 
-    if ($tcpdf) {
-      return '<img src="' . $sealUri . '" width="90"><br/>';
+    if (!$sealUri) {
+        return '';
     }
 
-    return '<div style="margin-bottom:8px;"><img src="' . $sealUri . '" style="width:90px; height:auto; display:inline-block;"></div>';
-  }
-
+    return '<div style="margin-bottom:8px;"><img src="' .
+        $sealUri .
+        '" style="width:90px; height:auto; display:inline-block;"></div>';
+}
   private static function contactLineHtml(array $profile, bool $tcpdf = false): string
   {
     $mobile = $profile['mobile'] !== '' ? 'Mobile: ' . self::e($profile['mobile']) : '';
@@ -302,19 +317,33 @@ class PdfGenerator
   }
 
   private static function headerMetaHtml(array $profile, bool $tcpdf = false): string
-  {
+{
     $parts = [];
-    if ($profile['gstin'] !== '')
-      $parts[] = 'GSTIN: ' . self::e($profile['gstin']);
-    if ($profile['franchise_code'] !== '')
-      $parts[] = 'Franchise Code: ' . self::e($profile['franchise_code']);
-    if (!$parts)
-      return '';
+
+    if ($profile['gstin'] !== '') {
+        $parts[] = 'GSTIN: ' . self::e($profile['gstin']);
+    }
+
+    // Hide franchise code for EnnKha.
+    $franchiseName = strtolower(trim($profile['name'] ?? ''));
+
+    if (
+        $profile['franchise_code'] !== '' &&
+        $franchiseName !== 'ennkha no.1 audit firm'
+    ) {
+        $parts[] = 'Franchise Code: ' . self::e($profile['franchise_code']);
+    }
+
+    if (!$parts) {
+        return '';
+    }
 
     $fontSize = $tcpdf ? '8.5px' : '10px';
-    return '<span style="font-size:' . $fontSize . '; font-weight:bold; color:' . self::e($profile['color']) . ';">' . implode(' &nbsp; | &nbsp; ', $parts) . '</span><br/>';
-  }
 
+    return '<span style="font-size:' . $fontSize .
+        '; font-weight:bold; color:' . self::e($profile['color']) .
+        ';">' . implode(' &nbsp; | &nbsp; ', $parts) . '</span><br/>';
+}
   private static function bankName(array $fr): string
   {
     $stored = self::firstValue($fr, ['bank_name']);
@@ -461,19 +490,22 @@ class PdfGenerator
   }
 
   public static function invoice(array $invoice, array $franchise, array $client): string
-  {
-    if (file_exists(self::tcpdfPath()))
-      return self::invoiceTcpdf($invoice, $franchise, $client);
-    return self::invoiceHtml($invoice, $franchise, $client);
-  }
+{
+    if (!file_exists(self::tcpdfPath())) {
+        throw new RuntimeException('TCPDF is required to generate invoice PDFs.');
+    }
 
-  public static function quotation(array $quotation, array $franchise, array $client): string
-  {
-    if (file_exists(self::tcpdfPath()))
-      return self::quotationTcpdf($quotation, $franchise, $client);
-    return self::quotationHtml($quotation, $franchise, $client);
-  }
+    return self::invoiceTcpdf($invoice, $franchise, $client);
+}
 
+public static function quotation(array $quotation, array $franchise, array $client): string
+{
+    if (!file_exists(self::tcpdfPath())) {
+        throw new RuntimeException('TCPDF is required to generate quotation PDFs.');
+    }
+
+    return self::quotationTcpdf($quotation, $franchise, $client);
+}
   private static function formatTermsHtml(string $terms): string
   {
     return nl2br(htmlspecialchars($terms));
@@ -1152,7 +1184,7 @@ if (!$isEnnKha) {
       . '<table width="100%"><tr><td height="5"></td></tr></table>'
       . '<hr height="1.5" style="border:none; background-color:#000000;"/>'
       . '<table width="100%"><tr><td height="5"></td></tr></table>'
-      . '<div style="text-align:left; font-size:18px; font-weight:bold;">Quotation</div>'
+      . '<div style="text-align:center; font-size:18px; font-weight:bold;">Quotation</div>'
       . '<table width="100%"><tr><td height="10"></td></tr></table>'
       . '<table width="100%" cellspacing="0" cellpadding="2" style="font-size:9.5px; line-height:1.4;">'
       . '  <tr>'
@@ -1307,9 +1339,10 @@ if (!$isEnnKha) {
         . '</table>';
 }
 
-    $pdf->writeHTML($tableHtml, true, false, true, false, '');
-    self::writeTcpdfBottom($pdf, $bottomHtml, $footerHtml, 258);
+    $pdf->writeHTML($headerHtml, true, false, true, false, '');
+$pdf->writeHTML($tableHtml, true, false, true, false, '');
+self::writeTcpdfBottom($pdf, $bottomHtml, $footerHtml, 258);
 
-    return $pdf->Output('', 'S');
+return $pdf->Output('', 'S');
   }
 }

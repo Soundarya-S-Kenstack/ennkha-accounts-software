@@ -36,6 +36,7 @@ const [cancelSuccess, setCancelSuccess] = useState(false);
   // Only fetch once user is loaded to avoid sending undefined/null params.
   // For "My Quotations": use created_by to scope to super admin's own records.
   const queryParams = {
+  ...(isMyView ? { my: 1 } : {}),
   ...(!isMyView && franchiseId ? { franchise_id: franchiseId } : {}),
   ...(status ? { status } : {}),
   ...(search ? { search } : {}),

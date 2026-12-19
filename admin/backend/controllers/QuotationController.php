@@ -18,10 +18,17 @@ class QuotationController {
             $where[]  = 'q.franchise_id = ?';
             $params[] = $franchId;
         }
-        if ($createdBy) {
-            $where[]  = 'q.created_by = ?';
-            $params[] = $createdBy;
-        }
+        // My Quotations: Super Admin sees only quotations created by themselves.
+// Franchise Quotations: retain the existing franchise-wide listing.
+if ($user['role'] === 'super_admin' && (int) Request::query('my', 0) === 1) {
+    // My Quotations: restrict to the logged-in admin's own franchise.
+    $where[]  = 'q.franchise_id = ?';
+    $params[] = (int) $user['franchise_id'];
+} elseif ($user['role'] === 'super_admin' && $createdBy) {
+    // Optional created_by filter for other authorized views.
+    $where[]  = 'q.created_by = ?';
+    $params[] = $createdBy;
+}
         if ($status) {
             $where[]  = 'q.status = ?';
             $params[] = $status;
@@ -451,17 +458,22 @@ public static function cancel(string $id): void {
 
         $content = PdfGenerator::quotation($qt, $fr, $cl);
 
-        // Check if TCPDF was used (binary) or HTML was returned
-        if (substr($content, 0, 4) === '%PDF') {
-            header('Content-Type: application/pdf');
-            $filename = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $cl['name'] ?? 'Client') . '_' . preg_replace('/[^a-zA-Z0-9_\-]/', '_', $qt['quotation_no']) . '.pdf';
-            header('Content-Disposition: attachment; filename="' . $filename . '"');
-            echo $content;
-        } else {
-            header('Content-Type: text/html; charset=UTF-8');
-            echo $content;
-        }
-        exit;
+        if (substr($content, 0, 4) !== '%PDF') {
+    Response::error('PDF generation failed. Please ensure TCPDF is installed.', 500);
+}
+
+header('Content-Type: application/pdf');
+
+$filename = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $cl['name'] ?? 'Client')
+    . '_' .
+    preg_replace('/[^a-zA-Z0-9_\-]/', '_', $qt['quotation_no'])
+    . '.pdf';
+
+header('Content-Disposition: attachment; filename="' . $filename . '"');
+header('Content-Length: ' . strlen($content));
+
+echo $content;
+exit;
     }
 
     private static function findById(int $id): ?array {
