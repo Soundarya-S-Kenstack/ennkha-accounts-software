@@ -98,8 +98,12 @@ private static function compressedWebpUpload(array $file): array {
     ];
 }
 
-private static function saveBrandingJpg(int $franchiseId, string $type, string $imageBytes): string
-{
+
+private static function saveBrandingJpg(
+    int $franchiseId,
+    string $type,
+    string $imageBytes
+): string {
     if (!in_array($type, ['logo', 'seal'], true)) {
         throw new InvalidArgumentException('Invalid branding image type');
     }
@@ -113,61 +117,56 @@ private static function saveBrandingJpg(int $franchiseId, string $type, string $
 
     $targetPath = $directory . 'franchise_' . $franchiseId . '.jpg';
 
-    $inputPath = tempnam(sys_get_temp_dir(), 'ennkha_branding_');
     $outputPath = tempnam($directory, '.branding_');
 
-    if ($inputPath === false || $outputPath === false) {
-        Response::error('Could not create temporary image files', 500);
+    if ($outputPath === false) {
+        Response::error('Could not create temporary image file', 500);
     }
 
     try {
-        if (file_put_contents($inputPath, $imageBytes) === false) {
-            Response::error('Could not save temporary image', 500);
+        // Decode uploaded image using PHP GD.
+        $sourceImage = @imagecreatefromstring($imageBytes);
+
+        if ($sourceImage === false) {
+            Response::error('Could not read uploaded branding image', 400);
         }
 
-        $python = 'C:\\Users\\Admin\\AppData\\Local\\Programs\\Python\\Python313\\python.exe';
+        $width = imagesx($sourceImage);
+        $height = imagesy($sourceImage);
 
-        $script = <<<'PYTHON'
-import sys
-from PIL import Image, ImageOps
+        // Create white background for transparent images.
+        $jpgImage = imagecreatetruecolor($width, $height);
 
-source = sys.argv[1]
-destination = sys.argv[2]
+        if ($jpgImage === false) {
+            imagedestroy($sourceImage);
+            Response::error('Could not create JPG image', 500);
+        }
 
-with Image.open(source) as image:
-    image = ImageOps.exif_transpose(image).convert("RGBA")
-    background = Image.new("RGB", image.size, (255, 255, 255))
-    background.paste(image, mask=image.getchannel("A"))
-    background.save(destination, "JPEG", quality=92, optimize=True)
-PYTHON;
+        $white = imagecolorallocate($jpgImage, 255, 255, 255);
+        imagefill($jpgImage, 0, 0, $white);
 
-        $process = proc_open(
-            [$python, '-c', $script, $inputPath, $outputPath],
-            [
-                0 => ['pipe', 'r'],
-                1 => ['pipe', 'w'],
-                2 => ['pipe', 'w']
-            ],
-            $pipes
+        imagecopy(
+            $jpgImage,
+            $sourceImage,
+            0,
+            0,
+            0,
+            0,
+            $width,
+            $height
         );
 
-        if (!is_resource($process)) {
-            Response::error('Could not start Python image conversion', 500);
-        }
+        // Convert and save as JPG.
+        $saved = imagejpeg($jpgImage, $outputPath, 92);
 
-        fclose($pipes[0]);
-        $stdout = stream_get_contents($pipes[1]);
-        $stderr = stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
+        imagedestroy($sourceImage);
+        imagedestroy($jpgImage);
 
-        $exitCode = proc_close($process);
-
-        if ($exitCode !== 0 || !is_file($outputPath) || filesize($outputPath) === 0) {
-            error_log('Branding JPG conversion failed: ' . $stderr);
+        if (!$saved || !is_file($outputPath) || filesize($outputPath) === 0) {
             Response::error('Could not convert branding image to JPG', 500);
         }
 
+        // Replace the previous converted image.
         if (is_file($targetPath) && !unlink($targetPath)) {
             Response::error('Could not replace previous branding image', 500);
         }
@@ -179,10 +178,6 @@ PYTHON;
         return $targetPath;
 
     } finally {
-        if (is_file($inputPath)) {
-            unlink($inputPath);
-        }
-
         if (is_file($outputPath)) {
             unlink($outputPath);
         }

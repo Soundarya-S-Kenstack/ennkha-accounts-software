@@ -10,6 +10,12 @@ import Modal from '../../components/Modal.jsx';
 
 function FranchiseForm({ onSave, onClose }) {
   const districts = useDistrictCodes();
+
+  const uniqueDistricts = [
+    ...new Map(
+      districts.map(d => [`${d.state_code}-${d.district}`, d])
+    ).values()
+  ];
   const [form, setForm] = useState({
     franchise_no: '', co_name: '', email_preferred: '',
     district_code: '', alpha_code: '', year_month: '0326',
@@ -57,7 +63,7 @@ function FranchiseForm({ onSave, onClose }) {
           <label className="label">District Code</label>
           <select className="input" value={form.district_code} onChange={e => set('district_code', e.target.value)} required>
             <option value="">Select District</option>
-            {districts.map(d => (
+            {uniqueDistricts.map(d => (
               <option key={d.state_code} value={d.state_code}>
                 {d.state_code} - {d.district}
               </option>
