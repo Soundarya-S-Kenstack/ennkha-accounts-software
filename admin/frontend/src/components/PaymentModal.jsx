@@ -21,9 +21,10 @@ export default function PaymentModal({ open, invoice, mode = 'partial', onClose,
   const [error, setError]       = useState('');
 
   const isFull = mode === 'paid';
-  const total    = Number(invoice?.total_amount || 0);
-  const received = Number(invoice?.amount_received || 0);
-  const dueNow   = Math.max(0, Number((total - received).toFixed(2)));
+const total = Number(invoice?.total_amount || 0);
+const received = Number(invoice?.amount_received || 0);
+const dueNow = Math.max(0, Number((total - received).toFixed(2)));
+const isHistory = mode === 'history' || dueNow <= 0;
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
@@ -110,7 +111,13 @@ export default function PaymentModal({ open, invoice, mode = 'partial', onClose,
       open={open}
       onClose={onClose}
       size="lg"
-      title={isFull ? `Record Full Payment — ${invoice.invoice_no}` : `Partial Payment — ${invoice.invoice_no}`}
+title={
+  isHistory
+    ? `Payment History — ${invoice.invoice_no}`
+    : isFull
+      ? `Record Full Payment — ${invoice.invoice_no}`
+      : `Partial Payment — ${invoice.invoice_no}`
+}
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
@@ -145,60 +152,81 @@ export default function PaymentModal({ open, invoice, mode = 'partial', onClose,
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="label">Amount Received *</label>
-            <div className="relative">
-              <IndianRupee size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                className="input pl-9"
-                type="number"
-                step="0.01"
-                min="0.01"
-                max={dueNow}
-                value={form.amount}
-                onChange={e => set('amount', e.target.value)}
-                disabled={isFull}
-                autoFocus={!isFull}
-                placeholder="0.00"
-              />
-            </div>
-            <p className="mt-1 text-xs text-slate-400">Maximum {fmt(dueNow)}</p>
-          </div>
-
-          <div>
-            <label className="label">Payment Date *</label>
-            <input
-              className="input"
-              type="date"
-              max={new Date().toISOString().split('T')[0]}
-              value={form.paid_on}
-              onChange={e => set('paid_on', e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className="label">Payment Mode</label>
-            <select className="input" value={form.payment_method} onChange={e => set('payment_method', e.target.value)}>
-              {PAYMENT_METHODS.map(m => <option key={m} value={m}>{m}</option>)}
-            </select>
-          </div>
-
-          <div>
-            <label className="label">Reference No</label>
-            <input
-              className="input font-mono"
-              value={form.reference_no}
-              onChange={e => set('reference_no', e.target.value)}
-              placeholder="UTR / cheque / txn no."
-            />
-          </div>
+        
+{!isHistory && (
+  <>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <label className="label">Amount Received *</label>
+        <div className="relative">
+          <IndianRupee
+            size={14}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            className="input pl-9"
+            type="number"
+            step="0.01"
+            min="0.01"
+            max={dueNow}
+            value={form.amount}
+            onChange={e => set('amount', e.target.value)}
+            disabled={isFull}
+            autoFocus={!isFull}
+            placeholder="0.00"
+          />
         </div>
+        <p className="mt-1 text-xs text-slate-400">
+          Maximum {fmt(dueNow)}
+        </p>
+      </div>
 
-        <div>
-          <label className="label">Note</label>
-          <input className="input" value={form.note} onChange={e => set('note', e.target.value)} placeholder="Optional remark" />
-        </div>
+      <div>
+        <label className="label">Payment Date *</label>
+        <input
+          className="input"
+          type="date"
+          max={new Date().toISOString().split('T')[0]}
+          value={form.paid_on}
+          onChange={e => set('paid_on', e.target.value)}
+        />
+      </div>
+
+      <div>
+        <label className="label">Payment Mode</label>
+        <select
+          className="input"
+          value={form.payment_method}
+          onChange={e => set('payment_method', e.target.value)}
+        >
+          {PAYMENT_METHODS.map(m => (
+            <option key={m} value={m}>{m}</option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label className="label">Reference No</label>
+        <input
+          className="input font-mono"
+          value={form.reference_no}
+          onChange={e => set('reference_no', e.target.value)}
+          placeholder="UTR / cheque / txn no."
+        />
+      </div>
+    </div>
+
+    <div>
+      <label className="label">Note</label>
+      <input
+        className="input"
+        value={form.note}
+        onChange={e => set('note', e.target.value)}
+        placeholder="Optional remark"
+      />
+    </div>
+  </>
+)}
 
         {/* Payment history */}
         <div className="rounded-xl border border-outline">
@@ -256,12 +284,33 @@ export default function PaymentModal({ open, invoice, mode = 'partial', onClose,
         </div>
 
         <div className="flex justify-end gap-3">
-          <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
-          <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? <Loader2 size={15} className="animate-spin" /> : <IndianRupee size={15} />}
-            {saving ? 'Saving…' : isFull ? 'Record Full Payment' : 'Record Payment'}
-          </button>
-        </div>
+  <button
+    type="button"
+    onClick={onClose}
+    className="btn-secondary"
+  >
+    Cancel
+  </button>
+
+  {!isHistory && (
+    <button
+      type="submit"
+      disabled={saving}
+      className="btn-primary"
+    >
+      {saving ? (
+        <Loader2 size={15} className="animate-spin" />
+      ) : (
+        <IndianRupee size={15} />
+      )}
+      {saving
+        ? 'Saving…'
+        : isFull
+          ? 'Record Full Payment'
+          : 'Record Payment'}
+    </button>
+  )}
+</div>
       </form>
     </Modal>
   );

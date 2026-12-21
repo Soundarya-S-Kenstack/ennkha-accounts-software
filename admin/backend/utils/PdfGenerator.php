@@ -219,7 +219,7 @@ class PdfGenerator
      'address' => self::firstValue($fr, ['address']),
       'gstin' => self::firstValue($fr, ['gstin', 'gst_no', 'gst_number', 'gst']),
       'email' => self::firstValue($fr, ['email_preferred', 'email']),
-      'mobile' => self::firstValue($fr, ['mobile_for_pay']),
+      'mobile' => self::firstValue($fr, ['contact_mobile']),
       'franchise_code' => self::firstValue($fr, ['franchise_code', 'alpha_code']),
       'initials' => $alphaCode ?: self::initials($name),
       'color' => self::brandColor($fr),

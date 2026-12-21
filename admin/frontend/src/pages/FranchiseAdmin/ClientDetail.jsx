@@ -5,13 +5,13 @@ import { api } from '../../api/client.js';
 import Badge from '../../components/Badge.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
 
-const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
+const fmt = n => 'â‚¹' + Number(n||0).toLocaleString('en-IN');
 
 function InfoRow({ label, value }) {
   return (
     <div className="flex items-start gap-3 py-2 border-b border-slate-50 last:border-0">
       <span className="w-24 sm:w-36 text-xs text-slate-500 uppercase tracking-wide shrink-0 pt-0.5">{label}</span>
-      <span className="text-sm font-medium text-secondary break-all">{value || '—'}</span>
+      <span className="text-sm font-medium text-secondary break-all">{value || '\u2014'}</span>
     </div>
   );
 }
@@ -33,7 +33,7 @@ export default function ClientDetail() {
     }).catch(() => {}).finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <LoadingSpinner text="Loading client…" />;
+  if (loading) return <LoadingSpinner text="Loading clientâ€¦" />;
   if (!client) return <div className="text-center py-12 text-slate-500">Client not found</div>;
 
   return (
@@ -55,7 +55,12 @@ export default function ClientDetail() {
         <div className="card lg:col-span-2 space-y-0">
           <h3 className="font-semibold text-secondary pb-3 border-b border-outline mb-3">Client Information</h3>
           <InfoRow label="Type"          value={client.type_of_org} />
-          <InfoRow label="Date of Incorporation/Registration" value={client.date_of_incorporation ? new Date(client.date_of_incorporation).toLocaleDateString('en-IN') : null} />
+          <InfoRow
+  label="Date of Birth"
+  value={client.date_of_birth
+    ? new Date(client.date_of_birth).toLocaleDateString('en-IN')
+    : null}
+/>
           <InfoRow label="PAN"           value={client.pan} />
           <InfoRow label="Aadhaar"       value={client.aadhaar} />
           <InfoRow label="TAN"           value={client.tan} />
@@ -71,7 +76,7 @@ export default function ClientDetail() {
             <span className="w-24 sm:w-36 text-xs text-slate-500 uppercase tracking-wide shrink-0 pt-0.5">IT Password</span>
             <div className="flex items-center gap-2">
               <span className="text-sm font-mono text-secondary">
-                {showPw ? (client.it_password || '—') : (client.it_password ? '••••••••' : '—')}
+                {showPw ? (client.it_password || '\u2014') : (client.it_password ? '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022' : '\u2014')}
               </span>
               {client.it_password && (
                 <button onClick={() => setShowPw(s=>!s)} className="text-slate-400 hover:text-slate-600">
@@ -121,7 +126,7 @@ export default function ClientDetail() {
                 <td className="px-4 py-3 font-mono text-xs text-primary">{inv.invoice_no}</td>
                 <td className="px-4 py-3 font-semibold">{fmt(inv.total_amount)}</td>
                 <td className="px-4 py-3"><Badge value={inv.payment_status}/></td>
-                <td className="px-4 py-3 text-xs text-slate-500">{inv.due_date ? new Date(inv.due_date).toLocaleDateString('en-IN') : '—'}</td>
+                <td className="px-4 py-3 text-xs text-slate-500">{inv.due_date ? new Date(inv.due_date).toLocaleDateString('en-IN') : '\u2014'}</td>
                 <td className="px-4 py-3 text-xs text-slate-400">{new Date(inv.created_at).toLocaleDateString('en-IN')}</td>
               </tr>
             ))}
@@ -148,10 +153,10 @@ export default function ClientDetail() {
             {history.quotations.map(qt => (
               <tr key={qt.id} className="hover:bg-slate-50/50">
                 <td className="px-4 py-3 font-mono text-xs text-primary">{qt.quotation_no}</td>
-                <td className="px-4 py-3">{qt.service_type || '—'}</td>
+                <td className="px-4 py-3">{qt.service_type || '\u2014'}</td>
                 <td className="px-4 py-3 font-semibold">{fmt(qt.total_amount)}</td>
                 <td className="px-4 py-3"><Badge value={qt.status}/></td>
-                <td className="px-4 py-3 text-xs text-slate-500">{qt.valid_until ? new Date(qt.valid_until).toLocaleDateString('en-IN') : '—'}</td>
+                <td className="px-4 py-3 text-xs text-slate-500">{qt.valid_until ? new Date(qt.valid_until).toLocaleDateString('en-IN') : '\u2014'}</td>
               </tr>
             ))}
             {history.quotations.length===0 && <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-400">No quotations</td></tr>}
@@ -162,3 +167,4 @@ export default function ClientDetail() {
     </div>
   );
 }
+

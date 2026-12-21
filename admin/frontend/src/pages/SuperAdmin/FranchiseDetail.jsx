@@ -256,12 +256,13 @@ export default function FranchiseDetail() {
           <h3 className="font-semibold text-secondary mb-4">Bank & Payment Details</h3>
           <div className="space-y-3 text-sm">
             {[
-              ['Account No', 'bank_account_no'],
-              ['Account Type', 'account_type'],
-              ['IFSC', 'ifsc'],
-              ['Branch', 'branch'],
-              ['UPI / Mobile', 'mobile_for_pay'],
-            ].map(([label, key]) => (
+  ['Account No', 'bank_account_no'],
+  ['Account Type', 'account_type'],
+  ['IFSC', 'ifsc'],
+  ['Branch', 'branch'],
+  ['Contact Mobile', 'contact_mobile'],
+  ['UPI / Mobile', 'mobile_for_pay'],
+].map(([label, key]) => (
               <div key={key} className="flex items-center gap-4">
                 <span className="w-36 text-slate-500 shrink-0">{label}</span>
                 {editing ? (
