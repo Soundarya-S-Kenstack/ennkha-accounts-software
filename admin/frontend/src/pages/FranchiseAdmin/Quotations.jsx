@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, RotateCcw, Search } from 'lucide-react';
 import { usePaginated } from '../../hooks/useApi.js';
@@ -7,9 +7,10 @@ import DataTable from '../../components/DataTable.jsx';
 import DocActions from '../../components/DocActions.jsx';
 import InlineStatusSelect from '../../components/InlineStatusSelect.jsx';
 
-const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
+const fmt = n => 'â‚¹' + Number(n||0).toLocaleString('en-IN');
 
-const STATUS_OPTIONS = ['','draft','sent','accepted','rejected','converted'];
+const STATUS_OPTIONS = ['', 'draft', 'sent', 'accepted', 'rejected', 'converted', 'cancelled'];
+
 const EDITABLE_STATUS_OPTIONS = [
   { value: 'draft',    label: 'Draft' },
   { value: 'sent',     label: 'Sent' },
@@ -21,6 +22,9 @@ export default function Quotations() {
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   const [converting, setConverting] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
+const [cancelling, setCancelling] = useState(false);
+const [cancelSuccess, setCancelSuccess] = useState(false);
   const { data, meta, loading, setPage, refetch } = usePaginated('/quotations', {
     ...(status ? { status } : {}),
     ...(search ? { search } : {}),
@@ -36,10 +40,28 @@ export default function Quotations() {
     finally { setConverting(null); }
   };
 
-  const handleStatusChange = async (id, next) => {
-    await api.put(`/quotations/${id}`, { status: next });
+const handleStatusChange = async (id, next) => {
+  await api.put(`/quotations/${id}`, { status: next });
+  refetch();
+};
+
+const handleCancel = async () => {
+  if (!cancelTarget) return;
+
+  setCancelling(true);
+
+  try {
+    await api.post(`/quotations/${cancelTarget.id}/cancel`, {});
+
+    setCancelTarget(null);
+    setCancelSuccess(true);
     refetch();
-  };
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    setCancelling(false);
+  }
+};
 
   const columns = [
     {
@@ -73,28 +95,41 @@ export default function Quotations() {
         />
       ),
     },
-    { key: 'valid_until', label: 'Valid Until', render: v => v ? new Date(v).toLocaleDateString('en-IN') : '—' },
+    { key: 'valid_until', label: 'Valid Until', render: v => v ? new Date(v).toLocaleDateString('en-IN') : 'â€”' },
     {
       key: 'id', label: 'Actions',
-      render: (id, row) => (
-        <DocActions path={`/quotations/${id}/pdf`} filename={`${row.quotation_no}.pdf`}>
-          {!['converted','rejected'].includes(row.status) && (
-            <>
-              <div className="w-px h-4 bg-slate-200 mx-0.5" />
-              <Link to={`/quotations/${id}/edit`} className="btn-ghost text-xs py-1 px-2">Edit</Link>
-            </>
-          )}
-          {['accepted','sent','draft'].includes(row.status) && (
-            <button
-              onClick={() => handleConvert(id)}
-              disabled={converting === id}
-              className="btn-ghost text-xs py-1 px-2 text-emerald-600 hover:bg-emerald-50"
-            >
-              <RotateCcw size={12}/> Convert
-            </button>
-          )}
-        </DocActions>
-      )
+
+render: (id, row) => (
+  <DocActions path={`/quotations/${id}/pdf`} filename={`${row.quotation_no}.pdf`}>
+    {!['converted', 'rejected', 'cancelled'].includes(row.status) && (
+      <>
+        <div className="w-px h-4 bg-slate-200 mx-0.5" />
+
+        <Link to={`/quotations/${id}/edit`} className="btn-ghost text-xs py-1 px-2">
+          Edit
+        </Link>
+
+      <button
+  onClick={() => setCancelTarget(row)}
+  className="btn-ghost text-xs py-1 px-2 text-red-600 hover:bg-red-50"
+>
+  Cancel
+</button>
+      </>
+    )}
+
+    {['accepted', 'sent', 'draft'].includes(row.status) && (
+      <button
+        onClick={() => handleConvert(id)}
+        disabled={converting === id}
+        className="btn-ghost text-xs py-1 px-2 text-emerald-600 hover:bg-emerald-50"
+      >
+        <RotateCcw size={12}/> Convert
+      </button>
+    )}
+  </DocActions>
+)
+
     },
   ];
 
@@ -135,6 +170,106 @@ export default function Quotations() {
         onPageChange={setPage}
         emptyMessage="No quotations found."
       />
+
+
+{cancelTarget && (
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-4">
+    <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+
+      <div className="bg-gradient-to-r from-blue-700 to-blue-600 px-7 py-5">
+        <h3 className="text-xl font-bold text-white">
+          Cancel Quotation
+        </h3>
+        <p className="mt-1 text-sm text-blue-100">
+          EnnKha Admin Portal
+        </p>
+      </div>
+
+      <div className="px-7 py-7">
+        <div className="flex items-start gap-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700 text-2xl font-bold">
+            ?
+          </div>
+
+          <div>
+            <h4 className="text-lg font-semibold text-slate-800">
+              Are you sure?
+            </h4>
+
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Do you want to cancel quotation{' '}
+              <strong className="text-slate-900">
+                {cancelTarget.quotation_no}
+              </strong>?
+              This action will mark the quotation as cancelled.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-8 flex justify-end gap-3 border-t border-slate-100 pt-5">
+          <button
+            type="button"
+            onClick={() => setCancelTarget(null)}
+            disabled={cancelling}
+            className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+          >
+            Keep Quotation
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCancel}
+            disabled={cancelling}
+            className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+          >
+            {cancelling ? 'Cancelling...' : 'Yes, Cancel Quotation'}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+
+{cancelSuccess && (
+  <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/60 p-4">
+    <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+
+      <div className="bg-gradient-to-r from-blue-700 to-blue-600 px-7 py-5">
+        <h3 className="text-xl font-bold text-white">
+          EnnKha Admin Portal
+        </h3>
+        <p className="mt-1 text-sm text-blue-100">
+          Quotation Management
+        </p>
+      </div>
+
+      <div className="px-7 py-7 text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-blue-700 text-3xl">
+          âœ“
+        </div>
+
+        <h4 className="mt-4 text-lg font-semibold text-slate-800">
+          Quotation Cancelled!
+        </h4>
+
+        <p className="mt-2 text-sm text-slate-500">
+          The quotation has been cancelled successfully.
+        </p>
+
+        <button
+          type="button"
+          onClick={() => setCancelSuccess(false)}
+          className="mt-6 rounded-lg bg-blue-700 px-8 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+        >
+          OK
+        </button>
+      </div>
+
+    </div>
+  </div>
+)}
+
+
     </div>
   );
 }

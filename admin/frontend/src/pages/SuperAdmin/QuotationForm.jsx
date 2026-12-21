@@ -47,13 +47,19 @@ export default function SuperQuotationForm() {
     api.get('/services').then(s => setServices(s.data ?? []));
   }, []);
 
-  useEffect(() => {
-    if (!user) return;
-    const params = new URLSearchParams({ limit: '500' });
-    if (user.franchise_id) params.set('franchise_id', user.franchise_id);
-    if (clientSearch)      params.set('search', clientSearch);
-    api.get(`/clients?${params}`).then(r => setClients(r.data ?? []));
-  }, [clientSearch, user?.id, user?.franchise_id]);
+useEffect(() => {
+  if (!user) return;
+
+  const params = new URLSearchParams({ limit: '100' });
+
+  if (clientSearch.trim()) {
+    params.set('search', clientSearch.trim());
+  }
+
+  api.get(`/clients?${params}`)
+    .then(r => setClients(r.data ?? []))
+    .catch(err => console.error('Client search failed:', err));
+}, [clientSearch, user?.id]);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -125,6 +131,9 @@ export default function SuperQuotationForm() {
 
   if (loading) return <LoadingSpinner text="Loading quotation..." />;
 
+const selectedClient = clients.find(
+  c => String(c.id) === String(form.client_id)
+);
   return (
     <div className="max-w-5xl">
       <div className="mb-6 flex items-center gap-4">
@@ -139,6 +148,7 @@ export default function SuperQuotationForm() {
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+
 
         <QuotationClientPicker
           mode={clientMode}
@@ -162,45 +172,91 @@ export default function SuperQuotationForm() {
         />
 
         <div className="card space-y-4">
-          <h3 className="border-b border-outline pb-3 font-semibold text-secondary">Quotation Details</h3>
+          <h3 className="border-b border-outline pb-3 font-semibold text-secondary">
+            Quotation Details
+          </h3>
+
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className="label">Financial Year</label>
-              <select className="input" value={form.financial_year} onChange={e => set('financial_year', e.target.value)}>
-                {financialYearOptions().map(fy => <option key={fy} value={fy}>{fy}</option>)}
+              <select
+                className="input"
+                value={form.financial_year}
+                onChange={e => set('financial_year', e.target.value)}
+              >
+                {financialYearOptions().map(fy => (
+                  <option key={fy} value={fy}>{fy}</option>
+                ))}
               </select>
-              <p className="mt-1 text-xs text-slate-400">Shown on the quotation PDF</p>
+              <p className="mt-1 text-xs text-slate-400">
+                Shown on the quotation PDF
+              </p>
             </div>
+
             <div>
               <label className="label">Valid Until</label>
-              <input className="input" type="date" value={form.valid_until} onChange={e => set('valid_until', e.target.value)} min={new Date().toISOString().split('T')[0]} />
+              <input
+                className="input"
+                type="date"
+                value={form.valid_until}
+                onChange={e => set('valid_until', e.target.value)}
+                min={new Date().toISOString().split('T')[0]}
+              />
             </div>
+
             <div>
               <label className="label">Status</label>
-              <select className="input" value={form.status} onChange={e => set('status', e.target.value)}>
+              <select
+                className="input"
+                value={form.status}
+                onChange={e => set('status', e.target.value)}
+              >
                 <option value="draft">Draft</option>
                 <option value="sent">Sent</option>
                 <option value="accepted">Accepted</option>
                 <option value="rejected">Rejected</option>
               </select>
+
               {clientMode === 'new' && form.status === 'accepted' && (
-                <p className="mt-1 text-xs text-amber-600">Accepting will save this client to Client Master.</p>
+                <p className="mt-1 text-xs text-amber-600">
+                  Accepting will save this client to Client Master.
+                </p>
               )}
             </div>
           </div>
+
           <div>
             <label className="label">Terms & Conditions</label>
-            <textarea className="input resize-none" rows={4} value={form.terms_conditions} onChange={e => set('terms_conditions', e.target.value)} placeholder="Terms shown on this quotation PDF" />
+            <textarea
+              className="input resize-none"
+              rows={4}
+              value={form.terms_conditions}
+              onChange={e => set('terms_conditions', e.target.value)}
+              placeholder="Terms shown on this quotation PDF"
+            />
           </div>
         </div>
 
         <div className="flex gap-3">
-          <button type="button" onClick={() => navigate(-1)} className="btn-secondary">Cancel</button>
-          <button type="submit" disabled={saving} className="btn-primary">
-            <Save size={15} /> {saving ? 'Saving...' : isEdit ? 'Update Quotation' : 'Create Quotation'}
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="btn-secondary"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="btn-primary"
+          >
+            <Save size={15} />
+            {saving ? 'Saving...' : isEdit ? 'Update Quotation' : 'Create Quotation'}
           </button>
         </div>
       </form>
     </div>
   );
+
 }

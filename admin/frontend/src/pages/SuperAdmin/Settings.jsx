@@ -9,15 +9,24 @@ import { compressImageToWebp } from '../../utils/imageCompression.js';
 async function uploadFile(endpoint, fieldName, file) {
   const token = localStorage.getItem('ennkha_token');
   const optimizedFile = await compressImageToWebp(file);
+
   const fd = new FormData();
   fd.append(fieldName, optimizedFile);
+
   const res = await fetch(`${BASE_URL}${endpoint}`, {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: fd,
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Upload failed');
+
+  const raw = await res.text();
+  const cleanRaw = raw.replace(/^\uFEFF+/, '').trim();
+  const data = cleanRaw ? JSON.parse(cleanRaw) : {};
+
+  if (!res.ok || data.success === false) {
+    throw new Error(data.error || 'Upload failed');
+  }
+
   return data.data;
 }
 

@@ -12,7 +12,7 @@ const STATES = [
 ];
 
 export const emptyDraftClient = () => ({
-  name: '', type_of_org: 'Individual', date_of_incorporation: '',
+  name: '', type_of_org: 'Individual', date_of_birth: '',
   pan: '', aadhaar: '', tan: '', gstins: [],
   address_line1: '', address_line2: '', address_line3: '',
   district: '', state: 'Tamil Nadu', country: 'India', pin_code: '',
@@ -71,34 +71,88 @@ export default function QuotationClientPicker({
         )}
       </div>
 
-      {mode === 'existing' ? (
-        <div className="space-y-3">
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              className="input pl-9 text-sm"
-              placeholder="Search clients…"
-              value={clientSearch}
-              onChange={e => onClientSearchChange(e.target.value)}
-            />
-          </div>
-          {clientsLoading && <p className="text-xs text-slate-500">Searching clients…</p>}
-          <select className="input" value={clientId} onChange={e => onClientIdChange(e.target.value)}>
-            <option value="">Choose client</option>
-            {clients.map(c => <option key={c.id} value={c.id}>{c.name} ({c.client_ref_no})</option>)}
-          </select>
-          {selected && (
-            <div className="rounded-lg bg-primary-50 p-3 text-sm">
-              <div className="font-semibold text-secondary">{selected.name}</div>
-              <div className="font-mono text-xs text-slate-500">
-                {selected.client_ref_no} | {selected.pan || 'No PAN'}
+      
+{mode === 'existing' ? (
+  <div className="space-y-3">
+    <div className="relative">
+      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+      <input
+        className="input pl-9 text-sm"
+        placeholder="Search clients by name or client number…"
+        value={selected ? selected.name : clientSearch}
+        onChange={e => {
+          onClientIdChange('');
+          onClientSearchChange(e.target.value);
+        }}
+      />
+    </div>
+
+    {clientsLoading && (
+      <p className="text-xs text-slate-500">Searching clients…</p>
+    )}
+
+    {!clientsLoading && clientSearch.trim() && !selected && (
+      <div className="overflow-hidden rounded-lg border border-outline bg-white shadow-sm">
+        {clients.length > 0 ? (
+          clients.map(c => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => {
+                onClientIdChange(String(c.id));
+                onClientSearchChange(c.name);
+              }}
+              className="block w-full border-b border-outline px-3 py-2.5 text-left last:border-b-0 hover:bg-primary-50"
+            >
+              <div className="text-sm font-semibold text-secondary">
+                {c.name}
               </div>
+              <div className="font-mono text-xs text-slate-500">
+                {c.client_ref_no} | {c.pan || 'No PAN'}
+              </div>
+            </button>
+          ))
+        ) : (
+          <p className="px-3 py-3 text-xs text-slate-500">
+            No clients found.
+          </p>
+        )}
+      </div>
+    )}
+
+    {selected && (
+      <div className="rounded-lg bg-primary-50 p-3 text-sm">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="font-semibold text-secondary">
+              {selected.name}
             </div>
-          )}
-          {errors.client_id && <p className="text-xs font-medium text-error">{errors.client_id}</p>}
+            <div className="font-mono text-xs text-slate-500">
+              {selected.client_ref_no} | {selected.pan || 'No PAN'}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              onClientIdChange('');
+              onClientSearchChange('');
+            }}
+            className="text-xs font-semibold text-primary hover:underline"
+          >
+            Change
+          </button>
         </div>
-      ) : (
-        <div className="space-y-4">
+      </div>
+    )}
+
+    {errors.client_id && (
+      <p className="text-xs font-medium text-error">
+        {errors.client_id}
+      </p>
+    )}
+  </div>
+) : (
+  <div className="space-y-4">
           <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-800">
             <Info size={14} className="mt-0.5 shrink-0" />
             <span>
@@ -121,15 +175,15 @@ export default function QuotationClientPicker({
                 {ORG_TYPES.map(t => <option key={t}>{t}</option>)}
               </select>
             </Field>
-            <Field label="Date of Incorporation/Registration" error={errors.date_of_incorporation}>
-              <input
-                className="input"
-                type="date"
-                max={new Date().toISOString().split('T')[0]}
-                value={draft.date_of_incorporation}
-                onChange={e => setDraft('date_of_incorporation', e.target.value)}
-              />
-            </Field>
+            <Field label="Date of Birth" error={errors.date_of_birth}>
+  <input
+    className="input"
+    type="date"
+    max={new Date().toISOString().split('T')[0]}
+    value={draft.date_of_birth}
+    onChange={e => setDraft('date_of_birth', e.target.value)}
+  />
+</Field>
             <Field label="Mobile" error={errors.mobile}>
               <input className="input" type="tel" maxLength={15} value={draft.mobile} onChange={e => setDraft('mobile', e.target.value)} placeholder="+91 9XXXXXXXXX" />
             </Field>

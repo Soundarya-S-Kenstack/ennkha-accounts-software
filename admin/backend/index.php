@@ -86,6 +86,7 @@ $router->add('DELETE','/clients/{id}/gstins/{gstinId}',  [ClientController::clas
 // Quotations
 $router->add('GET',  '/quotations',                      [QuotationController::class, 'index']);
 $router->add('POST', '/quotations',                      [QuotationController::class, 'store']);
+$router->add('POST', '/quotations/{id}/cancel', [QuotationController::class, 'cancel']);
 $router->add('GET',  '/quotations/{id}',                 [QuotationController::class, 'show']);
 $router->add('PUT',  '/quotations/{id}',                 [QuotationController::class, 'update']);
 $router->add('POST', '/quotations/{id}/convert',         [QuotationController::class, 'convert']);
@@ -94,6 +95,7 @@ $router->add('GET',  '/quotations/{id}/pdf',             [QuotationController::c
 // Invoices
 $router->add('GET',  '/invoices',                        [InvoiceController::class, 'index']);
 $router->add('POST', '/invoices',                        [InvoiceController::class, 'store']);
+$router->add('POST', '/invoices/{id}/cancel', [InvoiceController::class, 'cancel']);
 $router->add('GET',  '/invoices/{id}',                   [InvoiceController::class, 'show']);
 $router->add('PUT',  '/invoices/{id}',                   [InvoiceController::class, 'update']);
 $router->add('POST', '/invoices/{id}/pay',               [InvoiceController::class, 'recordPayment']);

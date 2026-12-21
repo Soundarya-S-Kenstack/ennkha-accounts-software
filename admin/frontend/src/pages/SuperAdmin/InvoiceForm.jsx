@@ -27,9 +27,11 @@ export default function SuperInvoiceForm() {
     due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
   });
 
-  const [clients, setClients]           = useState([]);
-  const [services, setServices]         = useState([]);
-  const [clientSearch, setClientSearch] = useState('');
+  const [clients, setClients] = useState([]);
+const [services, setServices] = useState([]);
+const [clientSearch, setClientSearch] = useState('');
+const [clientQuery, setClientQuery] = useState('');
+const [showClientResults, setShowClientResults] = useState(false);
   const [loading, setLoading]           = useState(isEdit);
   const [saving, setSaving]             = useState(false);
   const [error, setError]               = useState('');
@@ -41,12 +43,22 @@ export default function SuperInvoiceForm() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
-    const params = new URLSearchParams({ limit: '500' });
-    if (user.franchise_id) params.set('franchise_id', user.franchise_id);
-    if (clientSearch)      params.set('search', clientSearch);
-    api.get(`/clients?${params}`).then(r => setClients(r.data ?? []));
-  }, [clientSearch, user?.id, user?.franchise_id]);
+  if (!user) return;
+
+  const params = new URLSearchParams({ limit: '100' });
+
+  if (user.franchise_id) {
+    params.set('franchise_id', user.franchise_id);
+  }
+
+  if (clientQuery.trim()) {
+    params.set('search', clientQuery.trim());
+  }
+
+  api.get(`/clients?${params}`)
+    .then(r => setClients(r.data ?? []))
+    .catch(err => console.error('Client search failed:', err));
+}, [clientQuery, user?.id, user?.franchise_id]);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -91,7 +103,9 @@ export default function SuperInvoiceForm() {
 
   if (loading) return <LoadingSpinner text="Loading invoice..." />;
 
-  const selectedClient = clients.find(c => String(c.id) === String(form.client_id));
+  const selectedClient = clients.find(
+  c => String(c.id) === String(form.client_id)
+);
 
   return (
     <div className="max-w-5xl">
@@ -109,24 +123,67 @@ export default function SuperInvoiceForm() {
         {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
         <div className="card space-y-3">
-          <h3 className="border-b border-outline pb-3 font-semibold text-secondary">Client</h3>
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input className="input pl-9 text-sm" placeholder="Search clients..." value={clientSearch} onChange={e => setClientSearch(e.target.value)} />
-          </div>
-          <select className="input" value={form.client_id} onChange={e => set('client_id', e.target.value)} required>
-            <option value="">Choose client</option>
-            {clients.map(c => <option key={c.id} value={c.id}>{c.name} ({c.client_ref_no})</option>)}
-          </select>
-          {selectedClient && (
-            <div className="rounded-lg bg-primary-50 p-3 text-sm">
-              <div className="font-semibold text-secondary">{selectedClient.name}</div>
-              <div className="font-mono text-xs text-slate-500">
-                {selectedClient.client_ref_no} | PAN: {selectedClient.pan || '-'} | GST: {selectedClient.gst || '-'}
-              </div>
+  <h3 className="border-b border-outline pb-3 font-semibold text-secondary">
+    Client
+  </h3>
+
+  <div className="relative">
+    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+
+    <input
+      className="input pl-9 text-sm"
+      placeholder="Search clients..."
+      value={clientSearch}
+      onFocus={() => setShowClientResults(true)}
+      onChange={e => {
+        setClientSearch(e.target.value);
+        setClientQuery(e.target.value);
+        set('client_id', '');
+        setShowClientResults(true);
+      }}
+    />
+  </div>
+
+  {showClientResults && clientQuery.trim() && (
+    <div className="rounded-lg border border-outline divide-y divide-outline max-h-48 overflow-y-auto">
+      {clients.length > 0 ? (
+        clients.map(c => (
+          <button
+            key={c.id}
+            type="button"
+            className="w-full text-left px-3 py-2 hover:bg-primary-50 text-sm"
+            onClick={() => {
+              set('client_id', c.id);
+              setClientSearch(`${c.name} (${c.client_ref_no})`);
+              setClientQuery('');
+              setShowClientResults(false);
+            }}
+          >
+            <div className="font-semibold text-secondary">{c.name}</div>
+            <div className="text-xs text-slate-500">
+              {c.client_ref_no} | {c.mobile || 'No mobile'}
             </div>
-          )}
-        </div>
+          </button>
+        ))
+      ) : (
+        <p className="p-3 text-sm text-slate-500">No clients found.</p>
+      )}
+    </div>
+  )}
+
+  {selectedClient && (
+    <div className="rounded-lg bg-primary-50 p-3 text-sm">
+      <div className="font-semibold text-secondary">
+        {selectedClient.name}
+      </div>
+      <div className="font-mono text-xs text-slate-500">
+        {selectedClient.client_ref_no} |
+        PAN: {selectedClient.pan || '-'} |
+        GST: {selectedClient.gst || '-'}
+      </div>
+    </div>
+  )}
+</div>
 
         <BillingServiceItems
           items={form.service_items}

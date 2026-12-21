@@ -112,13 +112,13 @@ class Validator {
         if (!empty($data['aadhaar']) && !self::isAadhaar($data['aadhaar'])) {
             $errors['aadhaar'] = 'Aadhaar must be 12 digits';
         }
-        if (!empty($data['date_of_incorporation']) && !self::isDate($data['date_of_incorporation'])) {
-            $errors['date_of_incorporation'] = 'Date of Incorporation/Registration must be a valid date';
-        }
-        if (!empty($data['date_of_incorporation']) && self::isDate($data['date_of_incorporation'])
-            && strtotime($data['date_of_incorporation']) > time()) {
-            $errors['date_of_incorporation'] = 'Date of Incorporation/Registration cannot be in the future';
-        }
+        if (!empty($data['date_of_birth']) && !self::isDate($data['date_of_birth'])) {
+    $errors['date_of_birth'] = 'Date of Birth must be a valid date';
+}
+if (!empty($data['date_of_birth']) && self::isDate($data['date_of_birth'])
+    && strtotime($data['date_of_birth']) > time()) {
+    $errors['date_of_birth'] = 'Date of Birth cannot be in the future';
+}
         if (!empty($data['email']) && !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Invalid email address';
         }

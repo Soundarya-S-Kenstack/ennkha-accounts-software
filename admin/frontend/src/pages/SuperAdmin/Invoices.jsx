@@ -6,12 +6,15 @@ import { useApi } from '../../hooks/useApi.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { api } from '../../api/client.js';
 import DataTable from '../../components/DataTable.jsx';
+import Badge from '../../components/Badge.jsx';
 import DocActions from '../../components/DocActions.jsx';
 import InlineStatusSelect from '../../components/InlineStatusSelect.jsx';
 import PaymentModal from '../../components/PaymentModal.jsx';
 
 const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+
 const STATUSES = ['', 'unpaid', 'partial', 'paid'];
+
 const EDITABLE_PAYMENT_OPTIONS = [
   { value: 'unpaid',  label: 'Unpaid' },
   { value: 'partial', label: 'Partial' },
@@ -24,6 +27,9 @@ export default function SuperInvoices({ scope = 'franchise' }) {
   const [franchiseId, setFranchiseId] = useState('');
   const [payStatus, setPayStatus]     = useState('');
   const [search, setSearch]           = useState('');
+  const [cancelTarget, setCancelTarget] = useState(null);
+const [cancelling, setCancelling] = useState(false);
+const [cancelSuccess, setCancelSuccess] = useState('');
 
   const { data: franchises } = useApi('/franchises/all');
 
@@ -36,17 +42,42 @@ export default function SuperInvoices({ scope = 'franchise' }) {
     ...(search      ? { search }                    : {}),
   };
 
-  const { data, meta, loading, page, setPage, refetch } = usePaginated('/invoices', queryParams, { enabled: !!user });
+const { data, meta, loading, page, setPage, refetch } =
+  usePaginated('/invoices', queryParams, { enabled: !!user });
 
-  // Changing status to partial/paid opens the modal so an amount can be entered
-  const [payTarget, setPayTarget] = useState(null);
+// Changing status to partial/paid opens the modal so an amount can be entered
+const [payTarget, setPayTarget] = useState(null);
 
-  const handleStatusChange = async (id, next) => {
-    if (next === 'unpaid') throw new Error('Cannot revert a payment back to unpaid');
-    const row = data.find(r => String(r.id) === String(id));
-    if (row) setPayTarget({ invoice: row, mode: next });
-  };
+const handleStatusChange = async (id, next) => {
+  if (next === 'unpaid') {
+    throw new Error('Cannot revert a payment back to unpaid');
+  }
 
+  const row = data.find(r => String(r.id) === String(id));
+  if (row) {
+    setPayTarget({ invoice: row, mode: next });
+  }
+};
+
+const handleCancel = async () => {
+  if (!cancelTarget) return;
+
+  setCancelling(true);
+
+  try {
+    await api.post(`/invoices/${cancelTarget.id}/cancel`, {});
+
+    const invoiceNo = cancelTarget.invoice_no;
+
+    setCancelTarget(null);
+    setCancelSuccess(invoiceNo);
+    refetch();
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    setCancelling(false);
+  }
+};
   const columns = [
     {
       key: 'invoice_no', label: 'Invoice No',
@@ -97,12 +128,18 @@ export default function SuperInvoices({ scope = 'franchise' }) {
       ),
     },
     { key: 'due_date', label: 'Due', render: v => v ? new Date(v).toLocaleDateString('en-IN') : '—' },
-    {
-      key: 'id', label: 'Actions',
-      // A created invoice is a finalized document — no Edit action.
-      render: (id, row) => (
-        <DocActions path={`/invoices/${id}/pdf`} filename={`${row.invoice_no}.pdf`}>
-          {isMyView && row.payment_status !== 'paid' && (
+
+{
+  key: 'id',
+  label: 'Actions',
+  render: (id, row) => (
+    <DocActions
+      path={`/invoices/${id}/pdf`}
+      filename={`${row.invoice_no}.pdf`}
+    >
+      {isMyView && row.invoice_status !== 'cancelled' && (
+        <>
+          {row.payment_status !== 'paid' && (
             <>
               <div className="w-px h-4 bg-slate-200 mx-0.5" />
               <button
@@ -114,11 +151,29 @@ export default function SuperInvoices({ scope = 'franchise' }) {
               </button>
             </>
           )}
-        </DocActions>
-      ),
-    },
-  ];
 
+          {(row.payment_status === 'unpaid' || row.payment_status === 'partial') && (
+            <>
+              <div className="w-px h-4 bg-slate-200 mx-0.5" />
+              <button
+                type="button"
+                onClick={() => setCancelTarget(row)}
+                className="btn-ghost text-xs py-1 px-2 text-red-600 hover:bg-red-50"
+              >
+                Cancel
+              </button>
+            </>
+          )}
+        </>
+      )}
+
+      {row.invoice_status === 'cancelled' && (
+        <Badge value="cancelled" />
+      )}
+    </DocActions>
+  ),
+},
+];
   return (
     <div className="space-y-5">
       <div className="page-header">
@@ -175,15 +230,82 @@ export default function SuperInvoices({ scope = 'franchise' }) {
         pagination={meta}
         onPageChange={setPage}
         emptyMessage="No invoices found."
-      />
+      /><PaymentModal
+  open={Boolean(payTarget)}
+  invoice={payTarget?.invoice}
+  mode={payTarget?.mode}
+  onClose={() => setPayTarget(null)}
+  onSaved={refetch}
+/>
 
-      <PaymentModal
-        open={Boolean(payTarget)}
-        invoice={payTarget?.invoice}
-        mode={payTarget?.mode}
-        onClose={() => setPayTarget(null)}
-        onSaved={refetch}
-      />
+{cancelTarget && (
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4">
+    <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="bg-gradient-to-r from-blue-700 to-indigo-600 px-6 py-5">
+        <h3 className="text-lg font-bold text-white">Cancel Invoice</h3>
+        <p className="mt-1 text-sm text-blue-100">Please confirm your action</p>
+      </div>
+
+      <div className="p-6">
+        <p className="text-sm text-slate-600">
+          Are you sure you want to cancel invoice
+          <strong className="text-slate-900"> {cancelTarget.invoice_no}</strong>?
+        </p>
+
+        <p className="mt-3 text-sm text-red-600">
+          This invoice will be marked as cancelled.
+        </p>
+
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            onClick={() => setCancelTarget(null)}
+            disabled={cancelling}
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600"
+          >
+            Keep Invoice
+          </button>
+
+          <button
+            onClick={handleCancel}
+            disabled={cancelling}
+            className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"
+          >
+            {cancelling ? 'Cancelling...' : 'Yes, Cancel Invoice'}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+
+{cancelSuccess && (
+  <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 p-4">
+    <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="bg-gradient-to-r from-blue-700 to-indigo-600 px-6 py-5">
+        <h3 className="text-lg font-bold text-white">Invoice Cancelled</h3>
+      </div>
+
+      <div className="p-6">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-700">
+          <span className="text-2xl">✓</span>
+        </div>
+
+        <p className="text-sm text-slate-600">
+          Invoice <strong>{cancelSuccess}</strong> has been cancelled successfully.
+        </p>
+
+        <div className="mt-6 flex justify-end">
+          <button
+            onClick={() => setCancelSuccess('')}
+            className="rounded-lg bg-blue-700 px-6 py-2 text-sm font-semibold text-white"
+          >
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
     </div>
   );
 }

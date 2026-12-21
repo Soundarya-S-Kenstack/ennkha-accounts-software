@@ -22,10 +22,12 @@ class InvoiceController {
             $where[]  = 'i.created_by = ?';
             $params[] = $createdBy;
         }
-        if ($status) {
-            $where[]  = 'i.payment_status = ?';
-            $params[] = $status;
-        }
+        if ($status === 'cancelled') {
+    $where[] = "i.invoice_status = 'cancelled'";
+} elseif ($status) {
+    $where[]  = 'i.payment_status = ?';
+    $params[] = $status;
+}
         if ($clientId) {
             $where[]  = 'i.client_id = ?';
             $params[] = $clientId;
@@ -135,9 +137,17 @@ class InvoiceController {
         // immutable. Only non-financial follow-up fields stay editable, and any
         // invoice with money against it is locked entirely.
         if ($inv['payment_status'] === 'paid') Response::error('Cannot edit a paid invoice', 422);
-        if ((float)($inv['amount_received'] ?? 0) > 0) {
-            Response::error('Cannot edit an invoice that has recorded payments', 422);
-        }
+if ($inv['payment_status'] === 'paid') {
+    Response::error('Cannot edit a paid invoice', 422);
+}
+
+if ((float)($inv['amount_received'] ?? 0) > 0) {
+    Response::error('Cannot edit an invoice that has recorded payments', 422);
+}
+
+if (($inv['invoice_status'] ?? 'active') === 'cancelled') {
+    Response::error('Cannot edit a cancelled invoice', 422);
+}
 
         $data   = Request::body();
         $db     = Database::getInstance();
@@ -162,6 +172,7 @@ class InvoiceController {
         Response::success(self::findById((int)$id), 'Invoice updated');
     }
 
+
     /**
      * Records a receipt against an invoice. A partial payment carries the
      * amount received; totals and status are derived from the payment history
@@ -174,7 +185,13 @@ class InvoiceController {
         Middleware::assertOwnership($user, (int)$inv['franchise_id']);
         self::assertCanMutate($user, $inv);
 
-        if ($inv['payment_status'] === 'paid') Response::error('Invoice already fully paid', 409);
+        if (($inv['invoice_status'] ?? 'active') === 'cancelled') {
+            Response::error('Cannot record payment for a cancelled invoice', 422);
+        }
+
+        if ($inv['payment_status'] === 'paid') {
+            Response::error('Invoice already fully paid', 409);
+        }
 
         $data       = Request::body();
         $method     = $data['payment_method'] ?? $inv['payment_method'];
@@ -185,7 +202,6 @@ class InvoiceController {
 
         if ($dueNow <= 0) Response::error('Nothing is outstanding on this invoice', 409);
 
-        // Full payment settles whatever is still outstanding
         $amount = $full ? $dueNow : round((float)($data['amount'] ?? 0), 2);
 
         if (!$full) {
@@ -208,7 +224,7 @@ class InvoiceController {
         }
 
         $newReceived = round($received + $amount, 2);
-        $isSettled   = $newReceived >= $total - 0.009; // tolerate rounding dust
+        $isSettled   = $newReceived >= $total - 0.009;
         $status      = $isSettled ? 'paid' : 'partial';
 
         $db = Database::getInstance();
@@ -312,6 +328,39 @@ class InvoiceController {
         return $stmt->fetchAll();
     }
 
+public static function cancel(string $id): void {
+    $user = Middleware::requireAuth();
+    $inv  = self::findById((int)$id);
+
+    if (!$inv) {
+        Response::error('Invoice not found', 404);
+    }
+
+    Middleware::assertOwnership($user, (int)$inv['franchise_id']);
+    self::assertCanMutate($user, $inv);
+
+    if (($inv['invoice_status'] ?? 'active') === 'cancelled') {
+        Response::error('This invoice is already cancelled', 422);
+    }
+
+    if (!in_array($inv['payment_status'], ['unpaid', 'partial'], true)) {
+        Response::error('Only unpaid or partially paid invoices can be cancelled', 422);
+    }
+
+    $db = Database::getInstance();
+
+    $db->prepare("
+        UPDATE invoices
+        SET invoice_status = 'cancelled'
+        WHERE id = ?
+    ")->execute([$id]);
+
+    Response::success(
+        self::findById((int)$id),
+        'Invoice cancelled successfully'
+    );
+}
+
     public static function pdf(string $id): void {
         $user = Middleware::requireAuth();
         $inv  = self::findById((int)$id);
@@ -329,16 +378,20 @@ class InvoiceController {
 
         $content = PdfGenerator::invoice($inv, $fr, $cl);
 
-        if (substr($content, 0, 4) === '%PDF') {
-            header('Content-Type: application/pdf');
-            $filename = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $cl['name']) . '_' . preg_replace('/[^a-zA-Z0-9_\-]/', '_', $inv['invoice_no']) . '.pdf';
-            header('Content-Disposition: attachment; filename="' . $filename . '"');
-            echo $content;
-        } else {
-            header('Content-Type: text/html; charset=UTF-8');
-            echo $content;
-        }
-        exit;
+        if (substr($content, 0, 4) !== '%PDF') {
+    Response::error('PDF generation failed. Please ensure TCPDF is installed.', 500);
+}
+
+header('Content-Type: application/pdf');
+$filename = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $cl['name'])
+    . '_' .
+    preg_replace('/[^a-zA-Z0-9_\-]/', '_', $inv['invoice_no'])
+    . '.pdf';
+
+header('Content-Disposition: attachment; filename="' . $filename . '"');
+header('Content-Length: ' . strlen($content));
+echo $content;
+exit;
     }
 
     private static function findById(int $id): ?array {

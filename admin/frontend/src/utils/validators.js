@@ -106,11 +106,14 @@ export function validateClient(form) {
     const digits = String(form.mobile).replace(/\D+/g, '');
     if (digits.length < 10 || digits.length > 12) errors.mobile = 'Mobile number must be 10 digits';
   }
-  if (form.date_of_incorporation) {
-    const d = new Date(form.date_of_incorporation);
-    if (Number.isNaN(d.getTime())) errors.date_of_incorporation = 'Invalid date';
-    else if (d > new Date()) errors.date_of_incorporation = 'Date of Incorporation/Registration cannot be in the future';
+ if (form.date_of_birth) {
+  const d = new Date(form.date_of_birth);
+  if (Number.isNaN(d.getTime())) {
+    errors.date_of_birth = 'Invalid date';
+  } else if (d > new Date()) {
+    errors.date_of_birth = 'Date of Birth cannot be in the future';
   }
+}
 
   const gstins = Array.isArray(form.gstins) ? form.gstins : [];
   const seen = new Set();

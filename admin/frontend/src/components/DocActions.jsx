@@ -1,23 +1,20 @@
-import { useState } from 'react';
-import { FileText, Printer, Download, Loader2 } from 'lucide-react';
-import { openPdf, printPdf, downloadPdf } from '../api/client.js';
 
-/**
- * Three-button action group for any invoice / quotation row.
- *
- * Props:
- *   path     – API path, e.g. "/invoices/42/pdf"
- *   filename – download filename, e.g. "INV-RKA-2026-0001.html"
- *   children – optional extra buttons rendered after the three icons
- */
+import { useState } from 'react';
+import { FileText, Download, Loader2 } from 'lucide-react';
+import { openPdf, downloadPdf } from '../api/client.js';
+
 export default function DocActions({ path, filename, children }) {
-  const [busy, setBusy] = useState(null); // 'view' | 'print' | 'download'
+  const [busy, setBusy] = useState(null);
 
   const run = async (action, fn) => {
     setBusy(action);
-    try { await fn(); }
-    catch (e) { alert(e.message); }
-    finally { setBusy(null); }
+    try {
+      await fn();
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      setBusy(null);
+    }
   };
 
   const btn = (action, icon, title, fn) => (
@@ -35,9 +32,8 @@ export default function DocActions({ path, filename, children }) {
 
   return (
     <div className="flex items-center gap-0.5">
-      {btn('view',     <FileText size={14} />, 'View PDF',  () => openPdf(path))}
-      {btn('print',    <Printer  size={14} />, 'Print',     () => printPdf(path))}
-      {btn('download', <Download size={14} />, 'Download',  () => downloadPdf(path, filename))}
+      {btn('view', <FileText size={14} />, 'View PDF', () => openPdf(path))}
+      {btn('save', <Download size={14} />, 'Save as PDF', () => downloadPdf(path, filename))}
       {children}
     </div>
   );
