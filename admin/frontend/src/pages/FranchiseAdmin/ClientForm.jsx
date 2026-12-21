@@ -24,8 +24,18 @@ export default function ClientForm() {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = Boolean(id);
-  const districts = useDistrictCodes();
+  const allDistricts = useDistrictCodes();
 
+  const districts = Array.from(
+    new Map(
+      allDistricts
+        .filter(d => d.district?.trim())
+        .map(d => [
+          d.district.trim().toLowerCase(),
+          { ...d, district: d.district.trim() },
+        ])
+    ).values()
+  );
   const [form, setForm] = useState({
     name: '', type_of_org: 'Individual', date_of_birth: '',
     pan: '', aadhaar: '', tan: '', gstins: [],
