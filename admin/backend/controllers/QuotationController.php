@@ -256,7 +256,7 @@ if ($user['role'] === 'super_admin' && (int) Request::query('my', 0) === 1) {
         $name = trim((string)($raw['name'] ?? ''));
         if ($name === '') return null;
 
-        $fields = ['type_of_org','date_of_incorporation','pan','aadhaar','tan','gst',
+        $fields = ['type_of_org','date_of_birth','pan','aadhaar','tan','gst',
                    'address_line1','address_line2','address_line3','district','state',
                    'country','pin_code','mobile','email','reference_note'];
         $draft = ['name' => $name];
@@ -303,7 +303,7 @@ if ($user['role'] === 'super_admin' && (int) Request::query('my', 0) === 1) {
 
         $stmt = $db->prepare('INSERT INTO clients
             (franchise_id, client_ref_no, enrol_no, first_letter, type_of_org, name,
-             date_of_incorporation, pan, aadhaar, tan, gst,
+             date_of_birth, pan, aadhaar, tan, gst,
              address_line1, address_line2, address_line3, district, state, country, pin_code,
              mobile, email, reference_note)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
@@ -314,7 +314,7 @@ if ($user['role'] === 'super_admin' && (int) Request::query('my', 0) === 1) {
             strtoupper($draft['name'][0]),
             $draft['type_of_org'] ?? null,
             $draft['name'],
-            $draft['date_of_incorporation'] ?? null,
+            $draft['date_of_birth'] ?? null,
             $draft['pan'] ?? null,
             $draft['aadhaar'] ?? null,
             $draft['tan'] ?? null,
