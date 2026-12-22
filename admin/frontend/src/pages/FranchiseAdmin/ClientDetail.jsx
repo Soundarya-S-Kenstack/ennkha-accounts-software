@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Edit3, Eye, EyeOff, Plus } from 'lucide-react';
 import { api } from '../../api/client.js';
 import Badge from '../../components/Badge.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
 
-const fmt = n => 'â‚¹' + Number(n||0).toLocaleString('en-IN');
+const fmt = n => '\u20B9' + Number(n || 0).toLocaleString('en-IN');
 
 function InfoRow({ label, value }) {
   return (
@@ -33,7 +33,7 @@ export default function ClientDetail() {
     }).catch(() => {}).finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <LoadingSpinner text="Loading clientâ€¦" />;
+  if (loading) return <LoadingSpinner text="Loading clientÃ¢â‚¬Â¦" />;
   if (!client) return <div className="text-center py-12 text-slate-500">Client not found</div>;
 
   return (
