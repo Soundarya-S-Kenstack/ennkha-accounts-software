@@ -20,7 +20,7 @@ function FranchiseForm({ onSave, onClose }) {
     franchise_no: '', co_name: '', email_preferred: '',
     district_code: '', alpha_code: '', year_month: '0326',
     bank_account_no: '', account_type: '', ifsc: '', branch: '',
-    mobile_for_pay: '', status: 'active',
+    contact_mobile: '', mobile_for_pay: '', status: 'active',
   });
   const [saving, setSaving] = useState(false);
   const [error, setError]   = useState('');
@@ -102,9 +102,23 @@ function FranchiseForm({ onSave, onClose }) {
             <input className="input" value={form.branch} onChange={e => set('branch', e.target.value)} />
           </div>
           <div>
-            <label className="label">UPI / Mobile</label>
-            <input className="input" value={form.mobile_for_pay} onChange={e => set('mobile_for_pay', e.target.value)} />
-          </div>
+  <label className="label">Contact Mobile</label>
+  <input
+    className="input"
+    type="tel"
+    maxLength={15}
+    value={form.contact_mobile}
+    onChange={e => set('contact_mobile', e.target.value)}
+  />
+</div>
+<div>
+  <label className="label">UPI / Mobile</label>
+  <input
+    className="input"
+    value={form.mobile_for_pay}
+    onChange={e => set('mobile_for_pay', e.target.value)}
+  />
+</div>
         </div>
       </div>
       <div className="flex gap-3 pt-2">

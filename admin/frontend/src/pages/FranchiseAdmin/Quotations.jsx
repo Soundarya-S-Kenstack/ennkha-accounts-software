@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, RotateCcw, Search } from 'lucide-react';
 import { usePaginated } from '../../hooks/useApi.js';
@@ -7,7 +7,17 @@ import DataTable from '../../components/DataTable.jsx';
 import DocActions from '../../components/DocActions.jsx';
 import InlineStatusSelect from '../../components/InlineStatusSelect.jsx';
 
-const fmt = n => 'â‚¹' + Number(n||0).toLocaleString('en-IN');
+const fmt = n => '\u20B9' + Number(n || 0).toLocaleString('en-IN');
+
+const fmtDate = value => {
+  if (!value) return '\u2014';
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? '\u2014'
+    : date.toLocaleDateString('en-IN');
+};
 
 const STATUS_OPTIONS = ['', 'draft', 'sent', 'accepted', 'rejected', 'converted', 'cancelled'];
 
@@ -95,7 +105,8 @@ const handleCancel = async () => {
         />
       ),
     },
-    { key: 'valid_until', label: 'Valid Until', render: v => v ? new Date(v).toLocaleDateString('en-IN') : 'â€”' },
+   { key: 'valid_until', label: 'Valid Until', render: v => fmtDate(v) },
+{ key: 'created_at', label: 'Created', render: v => fmtDate(v) },
     {
       key: 'id', label: 'Actions',
 

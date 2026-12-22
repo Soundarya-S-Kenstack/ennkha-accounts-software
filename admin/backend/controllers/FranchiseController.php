@@ -269,25 +269,26 @@ private static function saveBrandingJpg(
         if ($stmt->fetch()) Response::error('Franchise code already exists', 409);
 
         $stmt = $db->prepare('INSERT INTO franchises
-            (franchise_no, co_name, email_preferred, district_code, alpha_code, `year_month`,
-             franchise_code, bank_account_no, account_type, ifsc, branch, mobile_for_pay, status, address)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-        $stmt->execute([
-            $data['franchise_no'],
-            $data['co_name'],
-            $data['email_preferred'] ?? null,
-            $data['district_code'],
-            strtoupper($data['alpha_code']),
-            $data['year_month'],
-            $code,
-            $data['bank_account_no'] ?? null,
-            $data['account_type'] ?? null,
-            $data['ifsc'] ?? null,
-            $data['branch'] ?? null,
-            $data['mobile_for_pay'] ?? null,
-            $data['status'] ?? 'active',
-            $data['address'] ?? null,
-        ]);
+    (franchise_no, co_name, email_preferred, contact_mobile, district_code, alpha_code, `year_month`,
+     franchise_code, bank_account_no, account_type, ifsc, branch, mobile_for_pay, status, address)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+$stmt->execute([
+    $data['franchise_no'],
+    $data['co_name'],
+    $data['email_preferred'] ?? null,
+    $data['contact_mobile'] ?? null,
+    $data['district_code'],
+    strtoupper($data['alpha_code']),
+    $data['year_month'],
+    $code,
+    $data['bank_account_no'] ?? null,
+    $data['account_type'] ?? null,
+    $data['ifsc'] ?? null,
+    $data['branch'] ?? null,
+    $data['mobile_for_pay'] ?? null,
+    $data['status'] ?? 'active',
+    $data['address'] ?? null,
+]);
 
         $id = (int) $db->lastInsertId();
         $row = self::findById($id);
@@ -332,7 +333,7 @@ private static function saveBrandingJpg(
 
         $fields = [
             'co_name','email_preferred','bank_account_no','account_holder_name','bank_name',
-            'account_type','ifsc','branch','mobile_for_pay','upi_id','status','address',
+            'account_type','ifsc','branch','contact_mobile','mobile_for_pay','upi_id','status','address',
             'gstin','brand_color','tagline','authorized_signatory','signatory_designation'
         ];
         $sets   = [];

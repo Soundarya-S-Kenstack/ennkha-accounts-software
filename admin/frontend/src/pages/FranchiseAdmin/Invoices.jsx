@@ -158,21 +158,19 @@ export default function Invoices() {
         >
           {row.invoice_status !== 'cancelled' && (
             <>
-              {row.payment_status !== 'paid' && (
-                <>
-                  <div className="w-px h-4 bg-slate-200 mx-0.5" />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPayTarget({ invoice: row, mode: 'partial' })
-                    }
-                    className="btn-ghost text-xs py-1 px-2 text-emerald-600 hover:bg-emerald-50"
-                  >
-                    Payment
-                  </button>
-                </>
-              )}
-
+              <div className="w-px h-4 bg-slate-200 mx-0.5" />
+<button
+  type="button"
+  onClick={() =>
+    setPayTarget({
+      invoice: row,
+      mode: row.payment_status === 'paid' ? 'history' : 'partial',
+    })
+  }
+  className="btn-ghost text-xs py-1 px-2 text-emerald-600 hover:bg-emerald-50"
+>
+  Payment
+</button>
               {(row.payment_status === 'unpaid' ||
                 row.payment_status === 'partial') && (
                 <>

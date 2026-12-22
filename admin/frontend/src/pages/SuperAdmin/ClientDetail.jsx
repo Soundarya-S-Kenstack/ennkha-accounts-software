@@ -54,7 +54,7 @@ export default function SuperAdminClientDetail() {
         <div className="card lg:col-span-2 space-y-0">
           <h3 className="font-semibold text-secondary pb-3 border-b border-outline mb-3">Client Information</h3>
           <InfoRow label="Type"          value={client.type_of_org} />
-         <InfoRow
+ <InfoRow
   label="Date of Birth"
   value={client.date_of_birth
     ? new Date(client.date_of_birth).toLocaleDateString('en-IN')
