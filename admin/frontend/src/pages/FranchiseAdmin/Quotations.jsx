@@ -256,7 +256,7 @@ render: (id, row) => (
 
       <div className="px-7 py-7 text-center">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-blue-700 text-3xl">
-          âœ“
+          {"\u2713"}
         </div>
 
         <h4 className="mt-4 text-lg font-semibold text-slate-800">
