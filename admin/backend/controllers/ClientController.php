@@ -81,7 +81,7 @@ class ClientController {
         try {
             $stmt = $db->prepare('INSERT INTO clients
                 (franchise_id, client_ref_no, enrol_no, first_letter, type_of_org, name,
-                 date_of_incorporation, pan, aadhaar, tan, gst,
+                 date_of_birth, pan, aadhaar, tan, gst,
                  address_line1, address_line2, address_line3, district, state, country, pin_code,
                  mobile, email, it_password, reference_note)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
@@ -93,7 +93,7 @@ class ClientController {
                 strtoupper($data['name'][0] ?? 'X'),
                 $data['type_of_org'] ?? null,
                 $data['name'],
-                $data['date_of_incorporation'] ?? null,
+                $data['date_of_birth'] ?? null,
                 Validator::normalize($data['pan'] ?? '') ?: null,
                 $data['aadhaar'] ?? null,
                 Validator::normalize($data['tan'] ?? '') ?: null,
@@ -170,7 +170,7 @@ class ClientController {
             if ($stmt->fetch()) Response::error('Another client with this PAN already exists in this franchise', 409);
         }
 
-        $allowed = ['type_of_org','name','date_of_incorporation','pan','aadhaar','tan','gst',
+        $allowed = ['type_of_org','name','date_of_birth','pan','aadhaar','tan','gst',
                     'address_line1','address_line2','address_line3','district','state','country',
                     'pin_code','mobile','email','reference_note'];
         $upper  = ['pan' => true, 'tan' => true, 'gst' => true];

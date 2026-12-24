@@ -36,8 +36,6 @@ export default function SuperQuotationForm() {
   const [clients, setClients]           = useState([]);
   const [services, setServices]         = useState([]);
   const [clientSearch, setClientSearch] = useState('');
-const [clientQuery, setClientQuery] = useState('');
-const [showClientResults, setShowClientResults] = useState(false);
   const [loading, setLoading]           = useState(isEdit);
   const [saving, setSaving]             = useState(false);
   const [error, setError]               = useState('');
@@ -54,14 +52,14 @@ useEffect(() => {
 
   const params = new URLSearchParams({ limit: '100' });
 
-  if (clientQuery.trim()) {
-    params.set('search', clientQuery.trim());
+  if (clientSearch.trim()) {
+    params.set('search', clientSearch.trim());
   }
 
   api.get(`/clients?${params}`)
     .then(r => setClients(r.data ?? []))
     .catch(err => console.error('Client search failed:', err));
-}, [clientQuery, user?.id]);
+}, [clientSearch, user?.id]);
 
   useEffect(() => {
     if (!isEdit) return;

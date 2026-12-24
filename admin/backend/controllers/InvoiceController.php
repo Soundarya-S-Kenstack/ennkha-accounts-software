@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 class InvoiceController {
     public static function index(): void {
         $user     = Middleware::requireAuth();
@@ -378,16 +378,20 @@ public static function cancel(string $id): void {
 
         $content = PdfGenerator::invoice($inv, $fr, $cl);
 
-        if (substr($content, 0, 4) === '%PDF') {
-            header('Content-Type: application/pdf');
-            $filename = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $cl['name']) . '_' . preg_replace('/[^a-zA-Z0-9_\-]/', '_', $inv['invoice_no']) . '.pdf';
-            header('Content-Disposition: attachment; filename="' . $filename . '"');
-            echo $content;
-        } else {
-            header('Content-Type: text/html; charset=UTF-8');
-            echo $content;
-        }
-        exit;
+        if (substr($content, 0, 4) !== '%PDF') {
+    Response::error('PDF generation failed. Please ensure TCPDF is installed.', 500);
+}
+
+header('Content-Type: application/pdf');
+$filename = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $cl['name'])
+    . '_' .
+    preg_replace('/[^a-zA-Z0-9_\-]/', '_', $inv['invoice_no'])
+    . '.pdf';
+
+header('Content-Disposition: attachment; filename="' . $filename . '"');
+header('Content-Length: ' . strlen($content));
+echo $content;
+exit;
     }
 
     private static function findById(int $id): ?array {

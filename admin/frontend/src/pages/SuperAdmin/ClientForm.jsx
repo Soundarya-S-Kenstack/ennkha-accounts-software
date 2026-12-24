@@ -162,16 +162,14 @@ export default function SuperAdminClientForm() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Field label="District">
-              <select className="input" value={form.district} onChange={e => set('district', e.target.value)}>
-                <option value="">Select District</option>
-               {districts.map((d, index) => (
-  <option key={`${d.state_code}-${d.district}-${index}`} value={d.district}>
-    {d.district}
-  </option>
-))}
-                {form.district && !districts.some(d => d.district === form.district) && <option value={form.district}>{form.district}</option>}
-              </select>
-            </Field>
+  <input
+    className="input"
+    type="text"
+    value={form.district}
+    onChange={e => set('district', e.target.value)}
+    placeholder="Enter District"
+  />
+</Field>
             <Field label="State">
               <select className="input" value={form.state} onChange={e => set('state', e.target.value)}>
                 {STATES.map(s => <option key={s}>{s}</option>)}

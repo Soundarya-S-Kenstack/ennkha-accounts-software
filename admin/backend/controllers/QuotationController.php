@@ -18,10 +18,17 @@ class QuotationController {
             $where[]  = 'q.franchise_id = ?';
             $params[] = $franchId;
         }
-        if ($createdBy) {
-            $where[]  = 'q.created_by = ?';
-            $params[] = $createdBy;
-        }
+        // My Quotations: Super Admin sees only quotations created by themselves.
+// Franchise Quotations: retain the existing franchise-wide listing.
+if ($user['role'] === 'super_admin' && (int) Request::query('my', 0) === 1) {
+    // My Quotations: restrict to the logged-in admin's own franchise.
+    $where[]  = 'q.franchise_id = ?';
+    $params[] = (int) $user['franchise_id'];
+} elseif ($user['role'] === 'super_admin' && $createdBy) {
+    // Optional created_by filter for other authorized views.
+    $where[]  = 'q.created_by = ?';
+    $params[] = $createdBy;
+}
         if ($status) {
             $where[]  = 'q.status = ?';
             $params[] = $status;
@@ -249,7 +256,7 @@ class QuotationController {
         $name = trim((string)($raw['name'] ?? ''));
         if ($name === '') return null;
 
-        $fields = ['type_of_org','date_of_incorporation','pan','aadhaar','tan','gst',
+        $fields = ['type_of_org','date_of_birth','pan','aadhaar','tan','gst',
                    'address_line1','address_line2','address_line3','district','state',
                    'country','pin_code','mobile','email','reference_note'];
         $draft = ['name' => $name];
@@ -296,7 +303,7 @@ class QuotationController {
 
         $stmt = $db->prepare('INSERT INTO clients
             (franchise_id, client_ref_no, enrol_no, first_letter, type_of_org, name,
-             date_of_incorporation, pan, aadhaar, tan, gst,
+             date_of_birth, pan, aadhaar, tan, gst,
              address_line1, address_line2, address_line3, district, state, country, pin_code,
              mobile, email, reference_note)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
@@ -307,7 +314,7 @@ class QuotationController {
             strtoupper($draft['name'][0]),
             $draft['type_of_org'] ?? null,
             $draft['name'],
-            $draft['date_of_incorporation'] ?? null,
+            $draft['date_of_birth'] ?? null,
             $draft['pan'] ?? null,
             $draft['aadhaar'] ?? null,
             $draft['tan'] ?? null,
@@ -451,17 +458,22 @@ public static function cancel(string $id): void {
 
         $content = PdfGenerator::quotation($qt, $fr, $cl);
 
-        // Check if TCPDF was used (binary) or HTML was returned
-        if (substr($content, 0, 4) === '%PDF') {
-            header('Content-Type: application/pdf');
-            $filename = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $cl['name'] ?? 'Client') . '_' . preg_replace('/[^a-zA-Z0-9_\-]/', '_', $qt['quotation_no']) . '.pdf';
-            header('Content-Disposition: attachment; filename="' . $filename . '"');
-            echo $content;
-        } else {
-            header('Content-Type: text/html; charset=UTF-8');
-            echo $content;
-        }
-        exit;
+        if (substr($content, 0, 4) !== '%PDF') {
+    Response::error('PDF generation failed. Please ensure TCPDF is installed.', 500);
+}
+
+header('Content-Type: application/pdf');
+
+$filename = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $cl['name'] ?? 'Client')
+    . '_' .
+    preg_replace('/[^a-zA-Z0-9_\-]/', '_', $qt['quotation_no'])
+    . '.pdf';
+
+header('Content-Disposition: attachment; filename="' . $filename . '"');
+header('Content-Length: ' . strlen($content));
+
+echo $content;
+exit;
     }
 
     private static function findById(int $id): ?array {

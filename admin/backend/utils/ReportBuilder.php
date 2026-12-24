@@ -343,13 +343,13 @@ class ReportBuilder {
     // ── 6. GST Report ──────────────────────────────────────────────────────
     private static function gstReport(array $filters): array {
         [$where, $params] = self::scope($filters, 'i');
-        $where[] = 'i.tax_amount > 0';
+        $where[] = 'i.tax_percent IS NOT NULL';
         if (!empty($filters['financial_year'])) { $where[] = 'i.financial_year = ?'; $params[] = $filters['financial_year']; }
 
         // CGST/SGST split mirrors the invoice PDF: intra-state halves the tax.
         $sql = 'SELECT i.invoice_no, i.created_at AS invoice_date, i.financial_year,
                        c.name AS client_name, c.gst AS client_gstin, c.state AS client_state,
-                       f.co_name AS franchise_name, f.gstin AS franchise_gstin,
+                       f.co_name AS franchise_name,
                        i.amount AS taxable_value, i.tax_percent,
                        ROUND(i.tax_amount / 2, 2) AS cgst,
                        ROUND(i.tax_amount / 2, 2) AS sgst,
@@ -370,7 +370,6 @@ class ReportBuilder {
                 ['key' => 'invoice_date',  'label' => 'Date',          'type' => 'date'],
                 ['key' => 'client_name',   'label' => 'Client',        'type' => 'text'],
                 ['key' => 'client_gstin',  'label' => 'Client GSTIN',  'type' => 'text'],
-                ['key' => 'franchise_gstin','label' => 'Supplier GSTIN','type' => 'text'],
                 ['key' => 'taxable_value', 'label' => 'Taxable Value', 'type' => 'money'],
                 ['key' => 'tax_percent',   'label' => 'Rate %',        'type' => 'number'],
                 ['key' => 'cgst',          'label' => 'CGST',          'type' => 'money'],

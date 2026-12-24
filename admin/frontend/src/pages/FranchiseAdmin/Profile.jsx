@@ -85,7 +85,8 @@ export default function Profile() {
           co_name: d.co_name ?? '',
           email_preferred: d.email_preferred ?? '',
           address: d.address ?? '',
-          bank_account_no: d.bank_account_no ?? '',
+contact_mobile: d.contact_mobile ?? '',
+bank_account_no: d.bank_account_no ?? '',
           account_type: d.account_type ?? '',
           ifsc: d.ifsc ?? '',
           branch: d.branch ?? '',
@@ -284,9 +285,23 @@ export default function Profile() {
               <input className="input" value={form.branch || ''} onChange={e => set('branch', e.target.value)} />
             </div>
             <div>
-              <label className="label">UPI / Mobile</label>
-              <input className="input" value={form.mobile_for_pay || ''} onChange={e => set('mobile_for_pay', e.target.value)} />
-            </div>
+  <label className="label">Contact Mobile</label>
+  <input
+    className="input"
+    type="tel"
+    maxLength={15}
+    value={form.contact_mobile || ''}
+    onChange={e => set('contact_mobile', e.target.value)}
+  />
+</div>
+<div>
+  <label className="label">UPI / Mobile</label>
+  <input
+    className="input"
+    value={form.mobile_for_pay || ''}
+    onChange={e => set('mobile_for_pay', e.target.value)}
+  />
+</div>
           </div>
         </div>
         <button type="submit" disabled={saving} className="btn-primary">

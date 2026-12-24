@@ -137,35 +137,39 @@ const handleCancel = async () => {
       path={`/invoices/${id}/pdf`}
       filename={`${row.invoice_no}.pdf`}
     >
-      {isMyView && row.invoice_status !== 'cancelled' && (
-        <>
-          {row.payment_status !== 'paid' && (
-            <>
-              <div className="w-px h-4 bg-slate-200 mx-0.5" />
-              <button
-                type="button"
-                onClick={() => setPayTarget({ invoice: row, mode: 'partial' })}
-                className="btn-ghost text-xs py-1 px-2"
-              >
-                Payment
-              </button>
-            </>
-          )}
+      
+{isMyView && row.invoice_status !== 'cancelled' && (
+  <>
+    <div className="w-px h-4 bg-slate-200 mx-0.5" />
+    <button
+      type="button"
+      onClick={() =>
+        setPayTarget({
+          invoice: row,
+          mode: row.payment_status === 'paid' ? 'history' : 'partial',
+        })
+      }
+      className="btn-ghost text-xs py-1 px-2 text-emerald-600 hover:bg-emerald-50"
+    >
+      Payment
+    </button>
 
-          {(row.payment_status === 'unpaid' || row.payment_status === 'partial') && (
-            <>
-              <div className="w-px h-4 bg-slate-200 mx-0.5" />
-              <button
-                type="button"
-                onClick={() => setCancelTarget(row)}
-                className="btn-ghost text-xs py-1 px-2 text-red-600 hover:bg-red-50"
-              >
-                Cancel
-              </button>
-            </>
-          )}
-        </>
-      )}
+    {(row.payment_status === 'unpaid' ||
+      row.payment_status === 'partial') && (
+      <>
+        <div className="w-px h-4 bg-slate-200 mx-0.5" />
+        <button
+          type="button"
+          onClick={() => setCancelTarget(row)}
+          className="btn-ghost text-xs py-1 px-2 text-red-600 hover:bg-red-50"
+        >
+          Cancel
+        </button>
+      </>
+    )}
+  </>
+)}
+
 
       {row.invoice_status === 'cancelled' && (
         <Badge value="cancelled" />

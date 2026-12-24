@@ -24,10 +24,20 @@ export default function ClientForm() {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = Boolean(id);
-  const districts = useDistrictCodes();
+  const allDistricts = useDistrictCodes();
 
+  const districts = Array.from(
+    new Map(
+      allDistricts
+        .filter(d => d.district?.trim())
+        .map(d => [
+          d.district.trim().toLowerCase(),
+          { ...d, district: d.district.trim() },
+        ])
+    ).values()
+  );
   const [form, setForm] = useState({
-    name: '', type_of_org: 'Individual', date_of_incorporation: '',
+    name: '', type_of_org: 'Individual', date_of_birth: '',
     pan: '', aadhaar: '', tan: '', gstins: [],
     address_line1: '', address_line2: '', address_line3: '',
     district: '', state: 'Tamil Nadu', country: 'India', pin_code: '',
@@ -45,7 +55,7 @@ export default function ClientForm() {
       if (r?.data) setForm(prev => ({
         ...prev,
         ...r.data,
-        date_of_incorporation: r.data.date_of_incorporation || '',
+        date_of_birth: r.data.date_of_birth || '',
         gstins: normalizeGstins(r.data),
       }));
     }).finally(() => setLoading(false));
@@ -107,9 +117,9 @@ export default function ClientForm() {
                 {ORG_TYPES.map(t => <option key={t}>{t}</option>)}
               </select>
             </Field>
-            <Field label="Date of Incorporation/Registration" error={errors.date_of_incorporation}>
-              <input className="input" type="date" max={new Date().toISOString().split('T')[0]} value={form.date_of_incorporation} onChange={e => set('date_of_incorporation', e.target.value)} />
-            </Field>
+           <Field label="Date of Birth" error={errors.date_of_birth}>
+  <input className="input" type="date" max={new Date().toISOString().split('T')[0]} value={form.date_of_birth} onChange={e => set('date_of_birth', e.target.value)} />
+</Field>
           </div>
         </div>
 
